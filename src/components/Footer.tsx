@@ -3,6 +3,13 @@ import Hls from "hls.js";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 
+const SOCIAL_LINKS = [
+  { name: "Twitter", href: "#" },
+  { name: "LinkedIn", href: "#" },
+  { name: "Dribbble", href: "#" },
+  { name: "GitHub", href: "#" },
+];
+
 export default function Footer() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
@@ -28,7 +35,7 @@ export default function Footer() {
     const ctx = gsap.context(() => {
       gsap.to(marqueeRef.current, {
         xPercent: -50,
-        duration: 40,
+        duration: 45,
         ease: "none",
         repeat: -1,
       });
@@ -37,8 +44,8 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="relative bg-bg pt-16 md:pt-20 pb-8 md:pb-12 overflow-hidden border-t border-stroke">
-      {/* Background Video (Flipped) */}
+    <footer className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-hidden">
+      {/* Background Video */}
       <div className="absolute inset-0 z-0">
         <video
           ref={videoRef}
@@ -47,20 +54,35 @@ export default function Footer() {
           loop
           playsInline
           className="absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
+          style={{ filter: "saturate(0.6) sepia(0.2) contrast(1.1)" }}
         />
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-black/70" />
+        {/* Warm gradient from bottom */}
+        <div 
+          className="absolute bottom-0 left-0 right-0 h-64 pointer-events-none"
+          style={{
+            background: "linear-gradient(to top, hsl(20, 8%, 5%) 0%, transparent 100%)",
+          }}
+        />
       </div>
 
       <div className="relative z-10 flex flex-col items-center max-w-[1400px] mx-auto">
+        {/* Editorial Divider */}
+        <div className="editorial-divider w-[calc(100%-3rem)] mb-16 md:mb-20 mx-6" />
+
         {/* Marquee */}
-        <div className="w-full overflow-hidden mb-16 md:mb-24 opacity-80 mix-blend-overlay">
+        <div className="w-full overflow-hidden mb-20 md:mb-28 opacity-60 mix-blend-overlay select-none">
           <div ref={marqueeRef} className="flex whitespace-nowrap">
-            {/* Repeated text for marquee */}
             {[...Array(2)].map((_, i) => (
               <div key={i} className="flex items-center">
-                {[...Array(5)].map((_, j) => (
-                  <span key={j} className="text-[10rem] md:text-[15rem] font-display italic text-white leading-none px-8">
-                    BUILDING THE FUTURE •
+                {[...Array(4)].map((_, j) => (
+                  <span 
+                    key={j} 
+                    className="text-[8rem] md:text-[13rem] font-display italic text-white/90 leading-none px-6"
+                    style={{ letterSpacing: "-0.04em" }}
+                  >
+                    BUILDING THE FUTURE
+                    <span className="text-accent mx-6">◆</span>
                   </span>
                 ))}
               </div>
@@ -69,39 +91,58 @@ export default function Footer() {
         </div>
 
         {/* CTA */}
-        <div className="text-center mb-24 px-4">
-          <h2 className="text-4xl md:text-6xl text-text-primary tracking-tight mb-8">
-            Have a project in mind?
+        <div className="text-center mb-28 px-4">
+          <span className="caption-editorial mb-6 block">Let's collaborate</span>
+          <h2 className="heading-lg text-4xl md:text-6xl lg:text-7xl text-text-primary tracking-tight mb-10">
+            Have a project in <span className="font-display italic accent-text">mind</span>?
           </h2>
-          <div className="inline-block relative group">
-            <span className="absolute inset-[-4px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm" />
-            <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="inline-block relative group cursor-interact">
+            <span className="absolute inset-[-4px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400 blur-sm" />
+            <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400" />
             <a 
-              href="mailto:hello@michaelsmith.com"
-              className="relative flex items-center gap-3 rounded-full px-8 py-4 bg-surface/80 backdrop-blur-xl border border-white/10 text-text-primary text-lg transition-transform hover:scale-105"
+              href="mailto:hello@andrespineiro.com"
+              className="relative flex items-center gap-3 rounded-full px-9 py-5 glass-panel text-text-primary text-lg font-medium transition-transform hover:scale-[1.03] active:scale-[0.98]"
             >
-              hello@michaelsmith.com <ArrowUpRight className="w-5 h-5 text-muted" />
+              hello@andrespineiro.com 
+              <ArrowUpRight className="w-5 h-5 text-accent transition-transform duration-300 group-hover:rotate-45" />
             </a>
           </div>
         </div>
 
         {/* Footer Bar */}
-        <div className="w-full px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted">
-          <div className="flex items-center gap-6">
-            {["Twitter", "LinkedIn", "Dribbble", "GitHub"].map((link) => (
-              <a key={link} href="#" className="hover:text-text-primary transition-colors">
-                {link}
+        <div className="w-full px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-8 text-sm">
+          {/* Social Links */}
+          <div className="flex items-center gap-8">
+            {SOCIAL_LINKS.map((link) => (
+              <a 
+                key={link.name} 
+                href={link.href} 
+                className="cursor-interact caption-editorial text-[11px] text-muted hover:text-accent transition-colors link-underline"
+              >
+                {link.name}
               </a>
             ))}
           </div>
 
-          <div className="flex items-center gap-3 bg-surface/50 px-4 py-2 rounded-full border border-stroke">
+          {/* Availability */}
+          <div className="flex items-center gap-3 glass-panel px-5 py-2.5 rounded-full">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                style={{ background: "hsl(var(--accent))" }}
+              />
+              <span className="relative inline-flex rounded-full h-2 w-2"
+                style={{ background: "hsl(var(--accent))" }}
+              />
             </span>
-            <span>Available for projects</span>
+            <span className="caption-editorial text-[10px] text-text-primary/80">Available for projects</span>
           </div>
+        </div>
+
+        {/* Copyright */}
+        <div className="mt-10 text-center">
+          <span className="text-[10px] text-muted/50 tracking-wider">
+            © 2026 Andrés Piñeiro — All rights reserved
+          </span>
         </div>
       </div>
     </footer>

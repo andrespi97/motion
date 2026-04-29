@@ -39,18 +39,18 @@ export default function Explorations() {
           trigger: containerRef.current,
           start: "top bottom",
           end: "bottom top",
-          scrub: 1,
+          scrub: 1.5,
         },
       });
 
       gsap.to(col2Ref.current, {
-        yPercent: -80, // Moves faster
+        yPercent: -80,
         ease: "none",
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top bottom",
           end: "bottom top",
-          scrub: 1,
+          scrub: 1.5,
         },
       });
     }, containerRef);
@@ -60,22 +60,32 @@ export default function Explorations() {
 
   return (
     <section ref={containerRef} className="relative bg-bg min-h-[300vh] overflow-hidden">
+      {/* Ambient warm glow */}
+      <div 
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] opacity-[0.04] pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, hsl(32, 80%, 55%) 0%, transparent 50%)",
+        }}
+      />
+
       {/* Layer 1: Pinned Center */}
       <div 
         ref={centerRef} 
         className="absolute top-0 left-0 w-full h-screen flex flex-col items-center justify-center z-10 pointer-events-none px-4"
       >
-        <div className="bg-bg/80 backdrop-blur-xl p-8 md:p-12 border border-stroke rounded-[40px] text-center max-w-xl shadow-2xl pointer-events-auto">
-          <span className="text-xs text-muted uppercase tracking-[0.3em] mb-6 block">
-            Explorations
-          </span>
-          <h2 className="text-5xl md:text-7xl text-text-primary tracking-tight mb-6">
-            Visual <span className="font-display italic">playground</span>
+        <div className="glass-panel p-10 md:p-14 rounded-[40px] text-center max-w-xl shadow-2xl shadow-black/20 pointer-events-auto">
+          <span className="caption-editorial mb-7 block">Explorations</span>
+          <h2 className="heading-lg text-5xl md:text-7xl text-text-primary tracking-tight mb-6">
+            Visual{" "}
+            <span className="font-display italic accent-text">playground</span>
           </h2>
-          <p className="text-muted mb-8">
+          <p className="body-refined text-muted mb-10 text-sm md:text-base">
             A collection of daily renders, experimental interactions, and creative coding snippets.
           </p>
-          <a href="#" className="inline-flex items-center gap-2 text-sm text-text-primary hover:text-accent transition-colors">
+          <a 
+            href="#" 
+            className="cursor-interact inline-flex items-center gap-2.5 text-sm font-medium text-accent hover:text-text-primary transition-colors link-underline"
+          >
             Follow on Dribbble <ArrowUpRight className="w-4 h-4" />
           </a>
         </div>
@@ -85,14 +95,19 @@ export default function Explorations() {
       <div className="absolute top-0 left-0 w-full h-full z-0 pointer-events-auto">
         <div className="max-w-[1400px] mx-auto h-full px-6 flex justify-between">
           {/* Column 1 (Left) */}
-          <div ref={col1Ref} className="w-[45%] md:w-[35%] flex flex-col gap-12 pt-[50vh]">
+          <div ref={col1Ref} className="w-[45%] md:w-[35%] flex flex-col gap-14 pt-[50vh]">
             {ITEMS.slice(0, 3).map((img, i) => (
               <div 
                 key={`left-${i}`} 
-                className="aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke cursor-pointer transition-transform hover:scale-105"
-                style={{ transform: `rotate(${i % 2 === 0 ? -5 : 3}deg)` }}
+                className="cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-all duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5"
+                style={{ transform: `rotate(${i % 2 === 0 ? -4 : 3}deg)` }}
               >
-                <img src={img} alt="Exploration" className="w-full h-full object-cover" />
+                <img 
+                  src={img} 
+                  alt="Exploration" 
+                  className="w-full h-full object-cover transition-all duration-500 hover:saturate-[1.2]"
+                  style={{ filter: "saturate(0.75) contrast(1.05)" }}
+                />
               </div>
             ))}
           </div>
@@ -102,10 +117,15 @@ export default function Explorations() {
             {ITEMS.slice(3, 6).map((img, i) => (
               <div 
                 key={`right-${i}`} 
-                className="aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke cursor-pointer transition-transform hover:scale-105"
-                style={{ transform: `rotate(${i % 2 === 0 ? 5 : -4}deg)` }}
+                className="cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-all duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5"
+                style={{ transform: `rotate(${i % 2 === 0 ? 4 : -3}deg)` }}
               >
-                <img src={img} alt="Exploration" className="w-full h-full object-cover" />
+                <img 
+                  src={img} 
+                  alt="Exploration" 
+                  className="w-full h-full object-cover transition-all duration-500 hover:saturate-[1.2]"
+                  style={{ filter: "saturate(0.75) contrast(1.05)" }}
+                />
               </div>
             ))}
           </div>
