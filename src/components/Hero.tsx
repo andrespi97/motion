@@ -58,7 +58,7 @@ export default function Hero() {
         <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/40 to-bg" />
         <div className="absolute inset-0 bg-gradient-to-r from-bg/80 via-transparent to-bg/80" />
         {/* Warm ambient glow behind hero */}
-        <div 
+        <div
           className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] opacity-[0.08] pointer-events-none"
           style={{
             background: "radial-gradient(ellipse, hsl(32, 80%, 55%) 0%, transparent 60%)",
@@ -81,14 +81,14 @@ export default function Hero() {
         <span className="hero-blur-in caption-editorial mb-6 block">
           Collection '26
         </span>
-        
+
         {/* Name — Character-by-character reveal */}
-        <h1 className="heading-xl text-6xl md:text-8xl lg:text-[10rem] text-text-primary mb-6 select-none" style={{ perspective: "1000px" }}>
+        <h1 className="heading-xl text-6xl md:text-8xl lg:text-[9vw] whitespace-nowrap text-text-primary mb-6 select-none" style={{ perspective: "1000px" }}>
           {nameChars.map((char, i) => (
-            <span 
-              key={i} 
+            <span
+              key={i}
               className="hero-name-char inline-block"
-              style={{ 
+              style={{
                 display: char === " " ? "inline" : "inline-block",
                 fontStyle: i >= 7 ? "italic" : "normal",
               }}
@@ -97,13 +97,13 @@ export default function Hero() {
             </span>
           ))}
         </h1>
-        
+
         {/* Role cycler */}
         <div className="hero-blur-in text-lg md:text-2xl text-text-primary/90 mb-5 flex items-center gap-2.5">
           <span className="text-muted">A</span>
           <AnimatePresence mode="wait">
-            <motion.span 
-              key={roleIndex} 
+            <motion.span
+              key={roleIndex}
               initial={{ y: 16, opacity: 0, filter: "blur(4px)" }}
               animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
               exit={{ y: -16, opacity: 0, filter: "blur(4px)" }}
@@ -129,7 +129,7 @@ export default function Hero() {
             <span className="relative z-10 text-white flex items-center gap-2">
               See Works
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform duration-300 group-hover:translate-x-1">
-                <path d="M1 7H13M13 7L7 1M13 7L7 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M1 7H13M13 7L7 1M13 7L7 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
           </button>
