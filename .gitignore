@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent skills (Cursor / skills.sh)
+.agents/skills/
+.cursor/skills/
+.skills/
+skills-lock.json
+**/skills-lock.json

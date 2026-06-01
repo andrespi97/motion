@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import Hls from "hls.js";
 import gsap from "gsap";
+import { gpuTween } from "../lib/gpuMotion";
 import { ArrowUpRight } from "lucide-react";
 
 const SOCIAL_LINKS = [
@@ -14,20 +14,35 @@ export default function Footer() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
 
-  // Handle Video
+  // Handle Video — hls.js only when native HLS is unavailable (Chrome, Firefox, etc.)
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const videoSrc = "https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8";
+    const videoSrc =
+      "https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8";
 
-    if (Hls.isSupported()) {
-      const hls = new Hls();
-      hls.loadSource(videoSrc);
-      hls.attachMedia(video);
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = videoSrc;
+      return;
     }
+
+    let cancelled = false;
+    let hlsInstance: import("hls.js").default | null = null;
+
+    void import("hls.js").then(({ default: Hls }) => {
+      if (cancelled || !videoRef.current) return;
+      if (!Hls.isSupported()) return;
+
+      hlsInstance = new Hls();
+      hlsInstance.loadSource(videoSrc);
+      hlsInstance.attachMedia(videoRef.current);
+    });
+
+    return () => {
+      cancelled = true;
+      hlsInstance?.destroy();
+    };
   }, []);
 
   // Handle Marquee
@@ -38,23 +53,23 @@ export default function Footer() {
         duration: 45,
         ease: "none",
         repeat: -1,
+        ...gpuTween,
       });
     });
     return () => ctx.revert();
   }, []);
 
   return (
-    <footer className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-hidden">
+    <footer id="resume" className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-hidden">
       {/* Background Video */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 gpu-media overflow-hidden">
         <video
           ref={videoRef}
           autoPlay
           muted
           loop
           playsInline
-          className="absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
-          style={{ filter: "saturate(0.6) sepia(0.2) contrast(1.1)" }}
+          className="gpu-layer footer-video-grade absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
         />
         <div className="absolute inset-0 bg-black/70" />
         {/* Warm gradient from bottom */}
@@ -72,7 +87,7 @@ export default function Footer() {
 
         {/* Marquee */}
         <div className="w-full overflow-hidden mb-20 md:mb-28 opacity-60 mix-blend-overlay select-none">
-          <div ref={marqueeRef} className="flex whitespace-nowrap">
+          <div ref={marqueeRef} className="gpu-layer gpu-motion flex whitespace-nowrap">
             {[...Array(2)].map((_, i) => (
               <div key={i} className="flex items-center">
                 {[...Array(4)].map((_, j) => (
@@ -134,13 +149,13 @@ export default function Footer() {
                 style={{ background: "hsl(var(--accent))" }}
               />
             </span>
-            <span className="caption-editorial text-[10px] text-text-primary/80">Available for projects</span>
+            <span className="caption-editorial text-[10px] text-text-primary">Available for projects</span>
           </div>
         </div>
 
         {/* Copyright */}
         <div className="mt-10 text-center">
-          <span className="text-[10px] text-muted/50 tracking-wider">
+          <span className="text-[10px] text-muted tracking-wider">
             © 2026 Andrés Piñeiro — All rights reserved
           </span>
         </div>

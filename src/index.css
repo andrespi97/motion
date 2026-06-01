@@ -27,14 +27,23 @@
     --bg: 20 8% 5%;
     --surface: 20 6% 9%;
     --text: 38 25% 92%;
-    --muted: 25 8% 48%;
+    --muted: 25 12% 65%;
     --stroke: 25 6% 15%;
     --accent: 32 80% 55%;
     --accent-warm: 24 90% 45%;
   }
 
-  * {
-    cursor: none;
+  html {
+    overscroll-behavior: none;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  html.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
   }
 
   body {
@@ -46,6 +55,12 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    main {
+      isolation: isolate;
+    }
   }
 
   ::selection {
@@ -100,43 +115,47 @@
   border: 1px solid hsl(var(--stroke) / 0.5);
 }
 
-/* === CUSTOM CURSOR === */
-
-.cursor-dot {
-  width: 8px;
-  height: 8px;
-  background: hsl(var(--accent));
-  border-radius: 50%;
-  position: fixed;
-  pointer-events: none;
-  z-index: 99999;
-  transform: translate(-50%, -50%);
-  transition: width 0.2s, height 0.2s, background 0.2s;
-  mix-blend-mode: difference;
+/* Promote animated layers to the compositor (transform/opacity). */
+@utility gpu-layer {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.cursor-ring {
-  width: 40px;
-  height: 40px;
-  border: 1.5px solid hsl(var(--accent) / 0.4);
-  border-radius: 50%;
-  position: fixed;
-  pointer-events: none;
-  z-index: 99998;
-  transform: translate(-50%, -50%);
-  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s;
+@utility gpu-media {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  contain: layout style paint;
 }
 
-.cursor-hover .cursor-dot {
-  width: 16px;
-  height: 16px;
-  background: hsl(var(--accent));
+@utility gpu-motion {
+  will-change: transform, opacity;
 }
 
-.cursor-hover .cursor-ring {
-  width: 64px;
-  height: 64px;
-  border-color: hsl(var(--accent) / 0.6);
+@media (prefers-reduced-motion: reduce) {
+  .gpu-motion {
+    will-change: auto;
+  }
+}
+
+.hero-video-grade {
+  filter: contrast(1.1) saturate(0.8) sepia(0.15);
+}
+
+.exploration-card img {
+  filter: saturate(0.75) contrast(1.05);
+}
+
+.footer-video-grade {
+  filter: saturate(0.6) sepia(0.2) contrast(1.1);
+}
+
+.project-thumb {
+  filter: saturate(0.8);
+}
+
+.article-cover {
+  filter: saturate(0.85) contrast(1.05);
 }
 
 /* === EDITORIAL DIVIDER === */
@@ -190,8 +209,8 @@
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--accent) / 0.2); }
-  50% { box-shadow: 0 0 20px 4px hsl(var(--accent) / 0.15); }
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.35); }
 }
 
 /* === TYPOGRAPHY UTILITIES === */
@@ -238,12 +257,14 @@
   position: absolute;
   bottom: -2px;
   left: 0;
-  width: 0;
+  width: 100%;
   height: 1px;
   background: hsl(var(--accent));
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .link-underline:hover::after {
-  width: 100%;
+  transform: scaleX(1);
 }

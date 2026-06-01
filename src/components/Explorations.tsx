@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gpuTween } from "../lib/gpuMotion";
 import { ArrowUpRight } from "lucide-react";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const ITEMS = [
   "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=600",
@@ -35,6 +34,7 @@ export default function Explorations() {
       gsap.to(col1Ref.current, {
         yPercent: -50,
         ease: "none",
+        ...gpuTween,
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top bottom",
@@ -46,6 +46,7 @@ export default function Explorations() {
       gsap.to(col2Ref.current, {
         yPercent: -80,
         ease: "none",
+        ...gpuTween,
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top bottom",
@@ -95,36 +96,34 @@ export default function Explorations() {
       <div className="absolute top-0 left-0 w-full h-full z-0 pointer-events-auto">
         <div className="max-w-[1400px] mx-auto h-full px-6 flex justify-between">
           {/* Column 1 (Left) */}
-          <div ref={col1Ref} className="w-[45%] md:w-[35%] flex flex-col gap-14 pt-[50vh]">
+          <div ref={col1Ref} className="gpu-layer gpu-motion w-[45%] md:w-[35%] flex flex-col gap-14 pt-[50vh]">
             {ITEMS.slice(0, 3).map((img, i) => (
               <div 
                 key={`left-${i}`} 
-                className="cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-all duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5"
+                className="gpu-layer cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-transform duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5 exploration-card"
                 style={{ transform: `rotate(${i % 2 === 0 ? -4 : 3}deg)` }}
               >
                 <img 
                   src={img} 
                   alt="Exploration" 
-                  className="w-full h-full object-cover transition-all duration-500 hover:saturate-[1.2]"
-                  style={{ filter: "saturate(0.75) contrast(1.05)" }}
+                  className="w-full h-full object-cover transition-[filter] duration-500 hover:saturate-[1.2]"
                 />
               </div>
             ))}
           </div>
 
           {/* Column 2 (Right) */}
-          <div ref={col2Ref} className="w-[45%] md:w-[35%] flex flex-col items-end gap-20 md:gap-40 pt-[100vh]">
+          <div ref={col2Ref} className="gpu-layer gpu-motion w-[45%] md:w-[35%] flex flex-col items-end gap-20 md:gap-40 pt-[100vh]">
             {ITEMS.slice(3, 6).map((img, i) => (
               <div 
                 key={`right-${i}`} 
-                className="cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-all duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5"
+                className="gpu-layer cursor-interact aspect-square max-w-[320px] rounded-3xl overflow-hidden border border-stroke/30 transition-transform duration-500 hover:scale-[1.04] hover:border-accent/30 hover:shadow-xl hover:shadow-accent/5 exploration-card"
                 style={{ transform: `rotate(${i % 2 === 0 ? 4 : -3}deg)` }}
               >
                 <img 
                   src={img} 
                   alt="Exploration" 
-                  className="w-full h-full object-cover transition-all duration-500 hover:saturate-[1.2]"
-                  style={{ filter: "saturate(0.75) contrast(1.05)" }}
+                  className="w-full h-full object-cover transition-[filter] duration-500 hover:saturate-[1.2]"
                 />
               </div>
             ))}

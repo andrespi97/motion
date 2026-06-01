@@ -1,86 +1,121 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
+import { useLenis } from "lenis/react";
 import { cn } from "../utils";
+import {
+  getActiveSectionIndex,
+  scrollToSection,
+  type NavSectionId,
+} from "../utils/scroll";
 import { ArrowUpRight } from "lucide-react";
 
-const NAV_ITEMS = ["Home", "Work", "Resume"];
+const NAV_ITEMS: { label: string; section: NavSectionId }[] = [
+  { label: "Home", section: "home" },
+  { label: "Work", section: "work" },
+  { label: "Resume", section: "resume" },
+];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
+
+  const lenis = useLenis();
+
+  const goToSection = useCallback(
+    (section: NavSectionId, index: number) => {
+      setActiveIndex(index);
+      scrollToSection(section, lenis);
+    },
+    [lenis],
+  );
+
+  useLenis((instance) => {
+    setScrolled(instance.scroll > 80);
+    setActiveIndex(getActiveSectionIndex(instance.scroll));
+  });
 
   useEffect(() => {
+    if (lenis) return;
+
     const handleScroll = () => {
       setScrolled(window.scrollY > 80);
+      setActiveIndex(getActiveSectionIndex(window.scrollY));
     };
+
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [lenis]);
 
   return (
-    <motion.nav 
+    <motion.nav
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-5 md:pt-7 px-4"
+      className="gpu-layer fixed top-0 left-0 right-0 z-50 flex justify-center pt-5 md:pt-7 px-4"
     >
       <div
         className={cn(
           "inline-flex items-center rounded-full border bg-surface/60 backdrop-blur-2xl px-2 py-2 transition-all duration-500",
-          scrolled 
-            ? "border-stroke/80 shadow-lg shadow-black/30" 
-            : "border-white/5"
+          scrolled
+            ? "border-stroke/80 shadow-lg shadow-black/30"
+            : "border-white/5",
         )}
       >
-        {/* Logo Mark */}
-        <div className="w-10 h-10 rounded-full relative group cursor-pointer flex items-center justify-center shrink-0 transition-transform hover:scale-110 cursor-interact">
+        <button
+          type="button"
+          aria-label="Ir al inicio"
+          onClick={() => goToSection("home", 0)}
+          className="w-10 h-10 rounded-full relative group cursor-pointer flex items-center justify-center shrink-0 transition-transform hover:scale-110 cursor-interact"
+        >
           <div className="absolute inset-0 rounded-full accent-gradient animate-gradient-shift opacity-90 group-hover:opacity-100" />
           <div className="absolute inset-[2px] rounded-full bg-bg flex items-center justify-center">
-            <span className="font-display italic text-sm text-text-primary leading-none mt-0.5 tracking-tight">AP</span>
+            <span className="font-display italic text-sm text-text-primary leading-none mt-0.5 tracking-tight">
+              AP
+            </span>
           </div>
-          {/* Glow on hover */}
-          <div className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          <div
+            className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
             style={{ boxShadow: "0 0 20px 4px hsl(32, 80%, 55%, 0.25)" }}
           />
-        </div>
+        </button>
 
-        {/* Divider */}
         <div className="w-px h-5 bg-stroke/60 mx-2.5 hidden sm:block" />
 
-        {/* Nav Links */}
         <div className="flex items-center gap-0.5">
-          {NAV_ITEMS.map((item, i) => (
+          {NAV_ITEMS.map(({ label, section }, i) => (
             <button
-              key={item}
-              onClick={() => setActiveIndex(i)}
+              key={section}
+              type="button"
+              onClick={() => goToSection(section, i)}
               className={cn(
                 "relative text-[13px] font-medium rounded-full px-4 py-2 transition-all duration-300 cursor-interact",
                 i === activeIndex
                   ? "text-text-primary"
-                  : "text-muted hover:text-text-primary"
+                  : "text-muted hover:text-text-primary",
               )}
             >
-              {/* Active pill background */}
               {i === activeIndex && (
                 <motion.div
                   layoutId="nav-pill"
-                  className="absolute inset-0 rounded-full bg-stroke/40"
+                  className="gpu-layer absolute inset-0 rounded-full bg-stroke/40"
                   transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                 />
               )}
-              <span className="relative z-10">{item}</span>
+              <span className="relative z-10">{label}</span>
             </button>
           ))}
         </div>
 
-        {/* Divider */}
         <div className="w-px h-5 bg-stroke/60 mx-2.5 hidden sm:block" />
 
-        {/* CTA Button */}
         <div className="relative group shrink-0 ml-1 sm:ml-0 cursor-interact">
           <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400" />
-          <button className="relative flex items-center gap-1.5 text-[13px] font-medium rounded-full px-4 py-2 bg-bg/80 text-text-primary transition-all duration-300 group-hover:bg-bg">
+          <button
+            type="button"
+            onClick={() => goToSection("resume", 2)}
+            className="relative flex items-center gap-1.5 text-[13px] font-medium rounded-full px-4 py-2 bg-bg/80 text-text-primary transition-all duration-300 group-hover:bg-bg"
+          >
             <span>Say hi</span>
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-45" />
           </button>

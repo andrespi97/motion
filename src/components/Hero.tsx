@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
+import { gpuTween } from "../lib/gpuMotion";
 
 const ROLES = ["Creative", "Fullstack", "Founder", "Scholar"];
+const NAME_CHARS = "Andrés Piñeiro".split("");
 
 export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -19,18 +21,26 @@ export default function Hero() {
   // Handle GSAP Animation
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      const tl = gsap.timeline({ defaults: { ease: "power3.out", ...gpuTween } });
 
       tl.fromTo(
         ".hero-blur-in",
-        { opacity: 0, filter: "blur(12px)", y: 30 },
-        { opacity: 1, filter: "blur(0px)", y: 0, duration: 1.2, stagger: 0.12, delay: 0.2 }
+        { opacity: 0, y: 30 },
+        { opacity: 1, y: 0, duration: 1.2, stagger: 0.12, delay: 0.2, ...gpuTween }
       );
 
       tl.fromTo(
         ".hero-name-char",
         { opacity: 0, y: 80, rotationX: -45 },
-        { opacity: 1, y: 0, rotationX: 0, duration: 1.4, stagger: 0.04, ease: "power4.out" },
+        {
+          opacity: 1,
+          y: 0,
+          rotationX: 0,
+          duration: 1.4,
+          stagger: 0.04,
+          ease: "power4.out",
+          ...gpuTween,
+        },
         0.1
       );
     }, containerRef);
@@ -38,21 +48,17 @@ export default function Hero() {
     return () => ctx.revert();
   }, []);
 
-  // Split name into characters for staggered reveal
-  const nameChars = "Andrés Piñeiro".split("");
-
   return (
-    <section ref={containerRef} className="relative w-full h-screen overflow-hidden flex items-center justify-center">
+    <section id="home" ref={containerRef} className="relative w-full h-screen overflow-hidden flex items-center justify-center">
       {/* Background Video */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 gpu-media overflow-hidden">
         <video
           src="/assets/me2.mp4"
           autoPlay
           muted
           loop
           playsInline
-          className="absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 opacity-40 mix-blend-lighten"
-          style={{ filter: "contrast(1.1) saturate(0.8) sepia(0.15)" }}
+          className="gpu-layer absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 opacity-40 mix-blend-lighten hero-video-grade"
         />
         {/* Warm gradient overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/40 to-bg" />
@@ -84,10 +90,10 @@ export default function Hero() {
 
         {/* Name — Character-by-character reveal */}
         <h1 className="heading-xl text-6xl md:text-8xl lg:text-[9vw] whitespace-nowrap text-text-primary mb-6 select-none" style={{ perspective: "1000px" }}>
-          {nameChars.map((char, i) => (
+          {NAME_CHARS.map((char, i) => (
             <span
               key={i}
-              className="hero-name-char inline-block"
+              className="hero-name-char gpu-layer inline-block"
               style={{
                 display: char === " " ? "inline" : "inline-block",
                 fontStyle: i >= 7 ? "italic" : "normal",
@@ -99,16 +105,16 @@ export default function Hero() {
         </h1>
 
         {/* Role cycler */}
-        <div className="hero-blur-in text-lg md:text-2xl text-text-primary/90 mb-5 flex items-center gap-2.5">
+        <div className="hero-blur-in text-lg md:text-2xl text-text-primary mb-5 flex items-center gap-2.5">
           <span className="text-muted">A</span>
           <AnimatePresence mode="wait">
             <motion.span
               key={roleIndex}
-              initial={{ y: 16, opacity: 0, filter: "blur(4px)" }}
-              animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-              exit={{ y: -16, opacity: 0, filter: "blur(4px)" }}
+              initial={{ y: 16, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -16, opacity: 0 }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="font-display italic accent-text text-2xl md:text-3xl inline-block"
+              className="gpu-layer gpu-motion font-display italic accent-text text-2xl md:text-3xl inline-block"
             >
               {ROLES[roleIndex]}
             </motion.span>
@@ -128,9 +134,11 @@ export default function Hero() {
             <span className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
             <span className="relative z-10 text-white flex items-center gap-2">
               See Works
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform duration-300 group-hover:translate-x-1">
+              <span className="gpu-layer inline-flex transition-transform duration-300 group-hover:translate-x-1">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
                 <path d="M1 7H13M13 7L7 1M13 7L7 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
+              </span>
             </span>
           </button>
 
@@ -138,7 +146,7 @@ export default function Hero() {
           <button className="cursor-interact relative group rounded-full text-sm font-medium px-8 py-4 border border-stroke/60 bg-surface/30 backdrop-blur-sm text-text-primary transition-all hover:scale-[1.03] hover:border-accent/40 active:scale-[0.98]">
             <span className="relative z-10 flex items-center gap-2">
               Reach out
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent animate-pulse-glow" />
+              <span className="gpu-layer inline-block w-1.5 h-1.5 rounded-full bg-accent animate-pulse-glow" />
             </span>
           </button>
         </div>
@@ -146,9 +154,9 @@ export default function Hero() {
 
       {/* Scroll Indicator */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-10">
-        <span className="caption-editorial text-[9px]">Scroll</span>
+        <span className="caption-editorial text-[10px]">Scroll</span>
         <div className="w-px h-12 bg-stroke/40 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full bg-accent animate-[scroll-down_1.5s_ease-in-out_infinite]" />
+          <div className="gpu-layer absolute top-0 left-0 w-full h-full bg-accent animate-[scroll-down_1.5s_ease-in-out_infinite]" />
         </div>
       </div>
 
