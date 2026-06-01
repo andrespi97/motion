@@ -86,20 +86,20 @@ export default function RecentProjects() {
             >
               {/* Number + thumbnail + title share one vertical axis */}
               <div className="flex flex-1 min-w-0 items-center gap-4 sm:gap-5 md:gap-6">
-                <span
-                  className={`font-display italic select-none tabular-nums leading-none text-muted group-hover:text-accent transition-colors duration-300 flex items-center justify-center ${PROJECT_THUMB} text-[4rem] md:text-[5rem]`}
-                >
-                  {project.number}
-                </span>
+                <div className="flex items-center gap-4 sm:gap-5 md:gap-6 shrink-0">
+                  <span className="project-index select-none text-muted group-hover:text-accent transition-colors duration-300">
+                    {project.number}
+                  </span>
 
-                <div className={`gpu-layer overflow-hidden rounded-2xl border border-stroke/30 group-hover:border-accent/30 transition-colors ${PROJECT_THUMB}`}>
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="project-thumb w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
+                  <div className={`gpu-layer overflow-hidden rounded-2xl border border-stroke/30 group-hover:border-accent/30 transition-colors ${PROJECT_THUMB}`}>
+                    <img
+                      src={project.image}
+                      alt={project.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="project-thumb w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-col justify-center min-w-0 flex-1">

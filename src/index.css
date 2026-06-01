@@ -154,6 +154,30 @@
   filter: saturate(0.8);
 }
 
+/* Optical vertical center — Playfair italic sits low in the em box */
+.project-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 4rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  font-size: 4.5rem;
+  line-height: 0.72;
+  letter-spacing: -0.03em;
+  transform: translateY(-0.55rem);
+}
+
+@media (min-width: 768px) {
+  .project-index {
+    height: 5rem;
+    font-size: 5.75rem;
+    transform: translateY(-1rem);
+  }
+}
+
 .article-cover {
   filter: saturate(0.85) contrast(1.05);
 }
