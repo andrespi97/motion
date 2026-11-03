@@ -1,13 +1,14 @@
 import type Lenis from "lenis";
 
-export const NAV_SECTIONS = ["home", "work", "resume"] as const;
+export const NAV_SECTIONS = ["home", "work", "articles"] as const;
 export type NavSectionId = (typeof NAV_SECTIONS)[number];
+export type ScrollTargetId = NavSectionId | "contact";
 
 /** Offset for fixed navbar (px) */
 export const NAV_SCROLL_OFFSET = -96;
 
 export function scrollToSection(
-  id: NavSectionId,
+  id: ScrollTargetId,
   lenis?: Lenis | null,
 ) {
   const target = document.getElementById(id);

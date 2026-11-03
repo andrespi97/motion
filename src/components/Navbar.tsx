@@ -8,11 +8,12 @@ import {
   type NavSectionId,
 } from "../utils/scroll";
 import { ArrowUpRight } from "lucide-react";
+import { HERO_GRID_CLASS } from "../utils/heroLayout";
 
 const NAV_ITEMS: { label: string; section: NavSectionId }[] = [
-  { label: "Home", section: "home" },
-  { label: "Work", section: "work" },
-  { label: "Resume", section: "resume" },
+  { label: "Inicio", section: "home" },
+  { label: "Proyectos", section: "work" },
+  { label: "Artículos", section: "articles" },
 ];
 
 export default function Navbar() {
@@ -52,8 +53,9 @@ export default function Navbar() {
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="gpu-layer fixed top-0 left-0 right-0 z-50 flex justify-center pt-5 md:pt-7 px-4"
+      className={`gpu-layer fixed top-0 left-0 right-0 z-50 pt-5 md:pt-7 pointer-events-none ${HERO_GRID_CLASS}`}
     >
+      <div className="col-start-3 row-start-1 flex justify-center self-start pointer-events-auto">
       <div
         className={cn(
           "inline-flex items-center rounded-full border bg-surface/60 backdrop-blur-2xl px-2 py-2 transition-all duration-500",
@@ -70,13 +72,13 @@ export default function Navbar() {
         >
           <div className="absolute inset-0 rounded-full accent-gradient animate-gradient-shift opacity-90 group-hover:opacity-100" />
           <div className="absolute inset-[2px] rounded-full bg-bg flex items-center justify-center">
-            <span className="font-display italic text-sm text-text-primary leading-none mt-0.5 tracking-tight">
+            <span className="font-bold text-sm text-text-primary leading-none mt-0.5">
               AP
             </span>
           </div>
           <div
             className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-            style={{ boxShadow: "0 0 20px 4px hsl(32, 80%, 55%, 0.25)" }}
+            style={{ boxShadow: "0 0 20px 4px hsl(var(--accent) / 0.25)" }}
           />
         </button>
 
@@ -113,13 +115,14 @@ export default function Navbar() {
           <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400" />
           <button
             type="button"
-            onClick={() => goToSection("resume", 2)}
+            onClick={() => scrollToSection("contact", lenis)}
             className="relative flex items-center gap-1.5 text-[13px] font-medium rounded-full px-4 py-2 bg-bg/80 text-text-primary transition-all duration-300 group-hover:bg-bg"
           >
-            <span>Say hi</span>
+            <span>Contacto</span>
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-45" />
           </button>
         </div>
+      </div>
       </div>
     </motion.nav>
   );

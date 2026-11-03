@@ -5,8 +5,6 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import RecentProjects from './components/RecentProjects';
 const FeaturedArticles = lazy(() => import('./components/FeaturedArticles'));
-const Explorations = lazy(() => import('./components/Explorations'));
-const Stats = lazy(() => import('./components/Stats'));
 const Footer = lazy(() => import('./components/Footer'));
 
 function App() {
@@ -23,8 +21,6 @@ function App() {
           <RecentProjects />
           <Suspense fallback={null}>
             <FeaturedArticles />
-            <Explorations />
-            <Stats />
           </Suspense>
         </main>
         <Suspense fallback={null}>
