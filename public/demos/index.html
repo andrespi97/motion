@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyectos · Andrés Piñeiro</title>
+  <meta name="description" content="Demos interactivas de proyectos de Andrés Piñeiro: escáner de facturas, asistente IA, agente de voz y orquestador de paid ads.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/frame.css">
+  <style>
+    .ix-hero { padding: 72px 0 40px; }
+    .ix-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--pf-line); }
+    .ix-item a {
+      display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 24px;
+      padding: 28px 0; border-bottom: 1px solid var(--pf-line); text-decoration: none;
+    }
+    .ix-num { font-family: var(--pf-mono); font-size: 13px; color: var(--pf-text-dim); }
+    .ix-body h2 { margin: 0; font-size: clamp(24px, 3.4vw, 40px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.1;
+      display: flex; align-items: center; gap: 14px; transition: color .15s; }
+    .ix-body h2::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .ix-meta { margin: 6px 0 0 24px; font-family: var(--pf-mono); font-size: 12px; color: var(--pf-text-dim); text-transform: uppercase; letter-spacing: .06em; }
+    .ix-body p { margin: 10px 0 0 24px; max-width: 640px; color: var(--pf-text-dim); font-size: 16px; }
+    .ix-go { font-family: var(--pf-mono); font-size: 13px; color: var(--pf-text-dim); white-space: nowrap; transition: color .15s, transform .15s; }
+    .ix-item a:hover h2 { color: var(--pf-accent); }
+    .ix-item a:hover .ix-go { color: var(--pf-accent); transform: translateX(4px); }
+    .ix-item a:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 4px; border-radius: 4px; }
+    @media (max-width: 640px) {
+      .ix-hero { padding: 44px 0 28px; }
+      .ix-item a { grid-template-columns: 1fr; gap: 8px; padding: 22px 0; }
+      .ix-num, .ix-go { display: none; }
+    }
+  </style>
+</head>
+<body class="pf">
+  <header class="pf-top"><div class="pf-wrap">
+    <span class="pf-back">Portfolio</span>
+    <span class="pf-name">Andrés Piñeiro</span>
+  </div></header>
+
+  <main class="pf-wrap">
+    <section class="ix-hero">
+      <div class="pf-eyebrow">Proyectos · demos interactivas</div>
+      <h1 class="pf-title">Lo que he construido</h1>
+      <p class="pf-pitch">Cada proyecto se puede probar: son recreaciones con datos ficticios del producto real, con las decisiones técnicas detrás.</p>
+    </section>
+    <ol class="ix-list" id="ix-list"></ol>
+  </main>
+
+  <footer class="pf-foot"><div class="pf-wrap">
+    <small>Recreaciones con datos ficticios · sin conexión a sistemas reales</small>
+  </div></footer>
+
+  <script src="shared/projects.js"></script>
+  <script>
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.getElementById('ix-list').innerHTML = window.PORTFOLIO_PROJECTS.map((p, i) => `
+      <li class="ix-item" style="--accent:${esc(p.accent)}">
+        <a href="${esc(p.slug)}/index.html">
+          <span class="ix-num">${String(i + 1).padStart(2, '0')}</span>
+          <div class="ix-body">
+            <h2>${esc(p.title)}</h2>
+            <div class="ix-meta">${esc(p.product)} · ${esc(p.year)} · ${p.tags.map(esc).join(' · ')}</div>
+            <p>${esc(p.pitch)}</p>
+          </div>
+          <span class="ix-go">Ver demo →</span>
+        </a>
+      </li>`).join('');
+  </script>
+</body>
+</html>

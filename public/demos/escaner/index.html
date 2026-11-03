@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escáner de facturas · Andrés Piñeiro</title>
+  <meta name="description" content="Demo interactiva del escáner de facturas y tickets de Sygna: OCR con IA, cola de procesamiento, coherencia fiscal y creación de compras.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Overpass:wght@400;500;600;700&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/frame.css">
+  <style>
+    /* ===== Producto: Sygna · Escáner (tokens reales: #5F96F9, #7B97F9, #F6FAFD, Overpass) ===== */
+    #stage {
+      --sg-blue: #5F96F9; --sg-blue-hover: #4a7fd9; --sg-accent: #7B97F9; --sg-bg: #F6FAFD; --sg-strip: #F4F9FD;
+      --g50: #f9fafb; --g100: #f3f4f6; --g200: #e5e7eb; --g300: #d1d5db; --g400: #9ca3af; --g500: #6b7280; --g600: #4b5563; --g700: #374151; --g800: #1f2937; --g900: #111827;
+      --b50: #eff6ff; --b100: #dbeafe; --b200: #bfdbfe; --b400: #60a5fa; --b500: #3b82f6; --b600: #2563eb; --b700: #1d4ed8;
+      background: var(--sg-bg); color: var(--g900);
+      font-family: 'Overpass', 'Lexend Deca', system-ui, sans-serif; font-size: 14px; line-height: 1.45;
+      color-scheme: light;
+    }
+    #stage button { font: inherit; }
+    #stage input, #stage select { font: inherit; color: inherit; }
+    #stage button { cursor: pointer; }
+    #stage :focus-visible { outline: 2px solid var(--sg-blue); outline-offset: 2px; }
+    .sg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .sg-page { padding: 24px; }
+    #sg-view { scroll-margin-top: 72px; }
+    .sg-card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+
+    /* Cabecera del escáner */
+    .sg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .sg-head h2 { margin: 0; font-size: 24px; font-weight: 700; color: var(--g900); }
+    .sg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-size: 14px; font-weight: 600; padding: 10px 24px; border: 1px solid transparent; transition: background-color .15s, border-color .15s, color .15s; white-space: nowrap; }
+    .sg-btn svg { width: 20px; height: 20px; flex: none; }
+    .sg-btn-primary { background: var(--sg-blue); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .sg-btn-primary:hover { background: #6B87E9; }
+    .sg-btn-sm { padding: 8px 16px; }
+    .sg-btn-sm svg { width: 16px; height: 16px; }
+    .sg-btn-white { background: #fff; border-color: var(--g300); color: var(--g700); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .sg-btn-white:hover { background: var(--g50); }
+    .sg-btn-icon { width: 40px; height: 40px; padding: 0; }
+    .sg-btn[disabled], .sg-btn[aria-disabled="true"] { background: var(--g200); border-color: transparent; color: var(--g500); cursor: not-allowed; box-shadow: none; }
+    .sg-pulse-hint { animation: sgHint 1.6s ease-in-out 3; }
+    @keyframes sgHint { 0%,100% { box-shadow: 0 0 0 0 rgba(95,150,249,.5); } 50% { box-shadow: 0 0 0 8px rgba(95,150,249,0); } }
+
+    /* Zona de arrastre */
+    .sg-dropwrap { border-radius: 16px; padding: 32px; background: var(--g50); transition: background-color .15s; }
+    .sg-dropwrap.is-drag { background: var(--b50); }
+    .sg-droprow { display: flex; align-items: center; justify-content: center; gap: 32px; }
+    .sg-illu { width: 256px; flex: none; }
+    .sg-illu svg { display: block; width: 100%; height: auto; }
+    .sg-drop { flex: 1; min-width: 0; border: 2px dashed var(--g300); background: #fff; border-radius: 16px; padding: 48px; text-align: center; transition: border-color .15s; }
+    .sg-drop:hover { border-color: var(--b400); }
+    .sg-dropwrap.is-drag .sg-drop { border-color: var(--b500); }
+    .sg-drop h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; color: var(--g900); }
+    .sg-drop p { margin: 0 0 16px; font-size: 14px; color: var(--g500); }
+    .sg-drop .sg-btn { margin-top: 4px; }
+    .sg-zip { max-width: 384px; margin: 0 auto 8px; background: var(--b50); border: 1px solid var(--b200); border-radius: 8px; padding: 12px; text-align: left; }
+    .sg-zip p { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--b700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sg-zip .sg-bar { height: 6px; background: var(--b200); border-radius: 999px; overflow: hidden; }
+    .sg-zip .sg-bar i { display: block; height: 100%; background: var(--b600); border-radius: 999px; transition: width .2s; }
+    .sg-scanline { animation: sgScan 2.8s ease-in-out infinite; }
+    @keyframes sgScan { 0%,100% { transform: translateY(0); } 50% { transform: translateY(92px); } }
+
+    /* Filtros */
+    .sg-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .sg-search { position: relative; flex: 1 1 260px; min-width: 0; }
+    .sg-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--g400); }
+    .sg-input, .sg-select { height: 40px; border: 1px solid var(--g200); border-radius: 8px; background: #fff; padding: 0 12px; font-size: 14px; color: var(--g800); width: 100%; }
+    .sg-search .sg-input { padding-left: 36px; }
+    .sg-select { width: auto; padding-right: 30px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%239ca3af'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 18px; }
+    .sg-input:focus, .sg-select:focus { outline: none; border-color: var(--sg-blue); box-shadow: 0 0 0 3px rgba(95,150,249,.15); }
+    .sg-count { font-size: 13px; color: var(--g500); margin-left: auto; white-space: nowrap; }
+
+    /* Cola */
+    .sg-queue, .sg-rows { display: flex; flex-direction: column; gap: 12px; }
+    .sg-selbar { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; }
+    .sg-selbar span { font-size: 14px; font-weight: 500; color: var(--g700); }
+    .sg-check { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--g300); background: transparent; display: grid; place-items: center; padding: 0; transition: background-color .15s, border-color .15s; }
+    .sg-check svg { width: 12px; height: 12px; color: #fff; }
+    .sg-check.is-on { background: var(--sg-blue); border-color: var(--sg-blue); }
+    .sg-check .sg-dash { width: 10px; height: 2px; border-radius: 2px; background: var(--sg-blue); }
+    .sg-check[disabled] { opacity: .4; cursor: default; }
+    .sg-qhead { display: flex; align-items: center; background: #fff; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); padding: 16px; border-bottom: 1px solid var(--g100); color: var(--g500); font-weight: 500; font-size: 14px; margin-bottom: 8px; }
+    .sg-qhead .sg-gap { width: 20px; margin-right: 16px; flex: none; }
+    .sg-cols { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0,2.3fr) minmax(0,1.4fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap: 16px; align-items: start; }
+    .sg-qhead .sg-rowact { visibility: hidden; }
+    .sg-row { position: relative; border-radius: 12px; padding: 16px; border: 1px solid #f3f4f6; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05); transition: border-color .3s, background-color .3s, box-shadow .3s; }
+    .sg-row.is-proc { background: var(--g50); }
+    .sg-row.is-err { background: #fef2f2; }
+    .sg-row.is-sel { box-shadow: 0 4px 6px -1px rgba(95,150,249,.1), 0 2px 4px -1px rgba(95,150,249,.06), 0 0 0 3px rgba(95,150,249,.1); }
+    .sg-row.is-new { animation: sgIn .35s ease-out; }
+    @keyframes sgIn { from { opacity: 0; transform: translateY(6px); } }
+    .sg-rowin { display: flex; align-items: center; gap: 16px; }
+    .sg-main { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+    .sg-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .sg-dot.is-pulse { animation: sgPulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+    @keyframes sgPulse { 50% { opacity: .5; } }
+    .sg-spin { width: 16px; height: 16px; flex: none; color: var(--b500); animation: sgSpin 1s linear infinite; }
+    @keyframes sgSpin { to { transform: rotate(360deg); } }
+    .sg-cell { min-width: 0; }
+    .sg-cell .sg-lbl { display: none; font-size: 12px; color: var(--g500); margin: 0 0 2px; }
+    .sg-v { margin: 0; font-size: 14px; font-weight: 500; color: var(--g900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sg-docname { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+    .sg-docname .sg-dot { margin-top: 6px; }
+    .sg-status-l { margin: 0 0 2px; font-size: 12px; }
+    .sg-party { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .sg-party .sg-v { max-width: 100%; }
+    .sg-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; flex: none; white-space: nowrap; line-height: 1.4; }
+    .sg-badge-ok { background: #DEF7EC; color: #03543F; border: 1px solid #10B981; }
+    .sg-badge-wait { background: var(--g100); color: var(--g500); border: 1px solid var(--g200); }
+    .sg-badge-warn { position: absolute; right: 12px; top: 0; transform: translateY(-50%); background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; z-index: 2; }
+    .sg-iva { font-size: 10px; font-weight: 700; color: var(--g400); background: var(--g100); padding: 2px 6px; border-radius: 6px; flex: none; }
+    .sg-total { display: flex; align-items: center; gap: 4px 6px; min-width: 0; flex-wrap: wrap; }
+    .sg-total .sg-v { overflow: visible; }
+    .sg-rowact { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex: none; min-width: 212px; }
+    .sg-rowact .sg-btn { height: 36px; padding: 0 24px; }
+    .sg-btn-edit { background: var(--sg-blue); color: #fff; min-width: 100px; }
+    .sg-btn-edit:hover { background: var(--sg-blue-hover); }
+    .sg-btn-retry { background: #fff; color: #dc2626; border: 2px solid #ef4444; }
+    .sg-btn-retry:hover { background: #fef2f2; }
+    .sg-btn-retry svg { width: 16px; height: 16px; }
+    .sg-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .sg-pill i { width: 6px; height: 6px; border-radius: 50%; }
+    .sg-pill-proc { background: var(--b50); color: var(--b600); }
+    .sg-pill-proc i { background: var(--b500); animation: sgPulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+    .sg-pill-wait { background: var(--g100); color: var(--g500); }
+    .sg-pill-wait i { background: var(--g400); }
+    .sg-pill-done { background: #DEF7EC; color: #03543F; }
+    .sg-created-id { font-size: 12px; color: var(--g500); white-space: nowrap; }
+    .sg-errmsg { margin: 2px 0 0; font-size: 12px; color: #f87171; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sg-empty { padding: 40px 16px; text-align: center; color: var(--g500); font-size: 14px; }
+    .sg-addmore { display: flex; justify-content: center; margin-top: 8px; }
+    .sg-addmore button { border: 1px dashed var(--g300); background: transparent; color: var(--g500); border-radius: 12px; padding: 12px 18px; font-size: 13px; width: 100%; transition: border-color .15s, color .15s, background-color .15s; }
+    .sg-addmore button:hover, .sg-addmore.is-drag button { border-color: var(--b400); color: var(--sg-blue); background: var(--b50); }
+
+    /* Modales y toasts (fijos, como en la app real) */
+    .sg-overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(17,24,39,.2); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: sgFade .2s ease-out; font-family: 'Overpass', 'Lexend Deca', system-ui, sans-serif; color: var(--g900); }
+    .sg-overlay.is-dim { background: rgba(17,24,39,.3); }
+    @keyframes sgFade { from { opacity: 0; } }
+    .sg-modal { position: relative; background: #fff; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1); width: 100%; max-width: 512px; padding: 32px; text-align: center; }
+    .sg-modal.is-md { max-width: 448px; }
+    .sg-modal-ico { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 24px; display: grid; place-items: center; background: var(--b100); box-shadow: 0 0 0 8px var(--b50); }
+    .sg-modal-ico svg { width: 40px; height: 40px; color: var(--b500); }
+    .sg-modal.is-md .sg-modal-ico { width: 64px; height: 64px; }
+    .sg-modal.is-md .sg-modal-ico svg { width: 32px; height: 32px; color: var(--sg-blue); }
+    .sg-modal h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; color: var(--g800); }
+    .sg-modal .sg-sub { margin: 0 0 24px; font-size: 14px; color: var(--g500); }
+    .sg-modal .sg-msg { margin: 0 0 32px; font-size: 16px; color: var(--g600); }
+    .sg-pct { display: flex; justify-content: flex-end; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--sg-accent); }
+    .sg-pbar { height: 10px; background: var(--g200); border-radius: 999px; overflow: hidden; margin-bottom: 24px; }
+    .sg-pbar i { display: block; height: 100%; background: var(--sg-accent); border-radius: 999px; transition: width .3s ease-out; }
+    .sg-current { background: #fff; border: 1px solid var(--b400); border-radius: 12px; padding: 16px; text-align: left; box-shadow: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1); }
+    .sg-current p { margin: 0; }
+    .sg-current .sg-k { font-size: 14px; color: var(--b500); font-weight: 500; }
+    .sg-current .sg-f { font-size: 16px; color: var(--g800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sg-help { margin: 32px 0 0; font-size: 14px; color: var(--g500); }
+    .sg-modal-btns { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .sg-btn-gray { background: var(--g100); color: var(--g700); }
+    .sg-btn-gray:hover { background: var(--g200); }
+    .sg-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 45; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; font-family: 'Overpass', 'Lexend Deca', system-ui, sans-serif; }
+    .sg-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: min(380px, calc(100vw - 40px)); background: #fff; color: var(--g800); border-radius: 12px; padding: 12px 16px; font-size: 14px; box-shadow: 0 10px 25px -5px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05); animation: sgToast .25s ease-out; }
+    .sg-toast i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; font-style: normal; font-size: 13px; font-weight: 700; }
+    .sg-toast.ok i { background: #10B981; }
+    .sg-toast.info i { background: var(--sg-blue); }
+    .sg-toast.err i { background: #ef4444; }
+    .sg-toast.out { opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+    @keyframes sgToast { from { opacity: 0; transform: translateY(8px); } }
+
+    /* Editor */
+    .sg-edback { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-width: 0; }
+    .sg-link { border: 0; background: none; padding: 4px 0; color: var(--sg-blue); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .sg-link:hover { color: var(--sg-blue-hover); }
+    .sg-edback h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--g900); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sg-editor { display: flex; gap: 12px; height: 720px; }
+    .sg-preview { width: 33.333%; min-width: 33.333%; flex: none; background: #F0F0F0; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .sg-ptool { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px; }
+    .sg-ptool button, .sg-ptool a { width: 32px; height: 32px; border-radius: 8px; border: 0; background: rgba(255,255,255,.75); color: var(--g600); display: grid; place-items: center; }
+    .sg-ptool button:hover, .sg-ptool a:hover { background: #fff; color: var(--g900); }
+    .sg-ptool svg { width: 16px; height: 16px; }
+    .sg-ptool span { min-width: 48px; text-align: center; font-size: 12px; color: var(--g500); font-variant-numeric: tabular-nums; }
+    .sg-pscroll { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 24px; }
+    .sg-pzoom { min-width: min-content; }
+    .sg-userprev { width: 100%; height: 100%; min-height: 420px; border: 0; border-radius: 4px; background: #fff; display: block; }
+    .sg-userimg { display: block; max-width: 100%; margin: 0 auto; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+    .sg-noprev { height: 100%; display: grid; place-items: center; color: var(--g500); font-size: 14px; text-align: center; padding: 24px; }
+    .sg-form { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--g200); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .sg-ftool { flex: none; display: flex; align-items: flex-end; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--g100); }
+    .sg-ftool label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--g500); font-weight: 500; }
+    .sg-ftool .sg-select { height: 32px; font-size: 13px; }
+    .sg-cancel { border: 0; background: none; color: var(--g500); font-size: 12px; font-weight: 500; padding: 6px 12px; }
+    .sg-cancel:hover { color: var(--g700); }
+    .sg-save { border: 0; border-radius: 8px; padding: 6px 16px; font-size: 14px; font-weight: 600; background: var(--sg-accent); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05); transition: background-color .15s; }
+    .sg-save:hover { background: #6a86e8; }
+    .sg-save[aria-disabled="true"] { background: var(--g200); color: var(--g500); cursor: not-allowed; }
+    .sg-fbody { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: var(--sg-bg); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .sg-sec { background: #fff; border-radius: 16px; border: 1px solid #EEF2FE; padding: 20px; }
+    .sg-sec h3 { margin: 0 0 14px; font-size: 15px; font-weight: 700; color: var(--g800); }
+    .sg-fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 14px; }
+    .sg-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .sg-field > span { font-size: 12px; font-weight: 500; color: var(--g600); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sg-field .sg-input, .sg-field .sg-select { width: 100%; height: 38px; }
+    .sg-field.is-miss .sg-input { border-color: #F59E0B; background: #FFFBEB; }
+    .sg-field.is-miss .sg-input::placeholder { color: #B45309; font-style: italic; }
+    .sg-hintw { font-size: 11px; color: #B45309; }
+    .sg-findings { background: #fff; border-radius: 16px; border: 1px solid #fde68a; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.05); display: flex; gap: 16px; align-items: flex-start; }
+    .sg-findings.is-info { border-color: #e2e8f0; }
+    .sg-fico { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFFBEB; display: grid; place-items: center; color: #F59E0B; }
+    .sg-findings.is-info .sg-fico { background: #f8fafc; color: #64748b; }
+    .sg-fico svg { width: 20px; height: 20px; }
+    .sg-findings h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: var(--g800); }
+    .sg-findings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .sg-chip { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid; border-radius: 8px; font-size: 14px; }
+    .sg-chip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sg-chip b { font-size: 12px; font-weight: 500; padding: 2px 6px; border-radius: 4px; }
+    .sg-chip code { font-family: 'Overpass Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--g500); padding-left: 2px; }
+    .sg-chip.block { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+    .sg-chip.block b { background: #fee2e2; color: #991b1b; }
+    .sg-chip.review { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+    .sg-chip.review b { background: #fef3c7; color: #92400e; }
+    .sg-chip.info { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+    .sg-chip.info b { background: #f1f5f9; color: #334155; }
+    .sg-chip.done { opacity: .55; text-decoration: line-through; }
+    .sg-lines { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    .sg-lines th { text-align: left; font-weight: 500; color: var(--g500); font-size: 12px; padding: 0 6px 8px; white-space: nowrap; }
+    .sg-lines td { padding: 4px 6px; vertical-align: middle; }
+    .sg-lines td:first-child, .sg-lines th:first-child { padding-left: 0; }
+    .sg-lines td:last-child, .sg-lines th:last-child { padding-right: 0; text-align: right; }
+    .sg-lines .sg-input, .sg-lines .sg-select { height: 34px; font-size: 13px; padding: 0 8px; }
+    .sg-lines .sg-select { padding-right: 26px; width: 100%; }
+    .sg-lines .sg-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sg-lines .sg-ltotal { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sg-lines-wrap { overflow-x: auto; }
+    .sg-lines col.c-concept { width: auto; } .sg-lines col.c-qty { width: 76px; } .sg-lines col.c-price { width: 104px; } .sg-lines col.c-vat { width: 160px; } .sg-lines col.c-total { width: 92px; }
+    .sg-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .sg-tot { background: var(--sg-strip); border-radius: 12px; padding: 12px 14px; }
+    .sg-tot span { display: block; font-size: 12px; color: var(--g500); font-weight: 500; }
+    .sg-tot strong { display: block; font-size: 18px; font-weight: 700; color: var(--g900); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .sg-mismatch { margin-top: 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+    .sg-mismatch p { margin: 0; font-size: 14px; color: #78350f; flex: 1 1 240px; }
+    .sg-mismatch p b { font-weight: 700; }
+    .sg-mm-vals { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .sg-mm-vals s { color: #92400e; }
+    .sg-mm-vals strong { color: #5F96F9; font-weight: 700; }
+    .sg-mismatch small { font-size: 12px; color: #92400e; }
+    .sg-tot em { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: #b45309; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .sg-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--g600); background: #EEF2FE; border-radius: 10px; padding: 10px 12px; }
+
+    /* Papel: factura y ticket dibujados */
+    .sg-paper { background: #fff; width: 100%; max-width: 420px; margin: 0 auto; box-shadow: 0 2px 10px rgba(0,0,0,.12); border-radius: 2px; padding: 26px 24px 30px; font-size: 9.5px; line-height: 1.45; color: #2b2b2b; font-family: 'Overpass', system-ui, sans-serif; position: relative; }
+    .sg-paper .p-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .sg-paper .p-mark { width: 30px; height: 30px; border-radius: 7px; flex: none; }
+    .sg-paper .p-sup b { display: block; font-size: 12px; color: #111; }
+    .sg-paper h4 { margin: 0; font-size: 17px; letter-spacing: .12em; color: #111; text-align: right; }
+    .sg-paper .p-meta { text-align: right; color: #555; }
+    .sg-paper .p-to { background: #f6f6f6; border-radius: 4px; padding: 8px 10px; margin-bottom: 14px; }
+    .sg-paper .p-to small { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 7.5px; color: #888; }
+    .sg-paper table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .sg-paper th { text-align: left; font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: #777; border-bottom: 1px solid #ddd; padding: 4px 2px; font-weight: 600; }
+    .sg-paper td { padding: 5px 2px; border-bottom: 1px solid #f0f0f0; }
+    .sg-paper td.r, .sg-paper th.r { text-align: right; white-space: nowrap; }
+    .sg-paper .p-sum { margin-left: auto; width: 58%; }
+    .sg-paper .p-sum div { display: flex; justify-content: space-between; padding: 2px 4px; }
+    .sg-paper .p-sum .p-grand { border-top: 1.5px solid #111; margin-top: 4px; padding-top: 5px; font-size: 12px; font-weight: 700; color: #111; }
+    .sg-paper .p-foot { margin-top: 22px; color: #888; font-size: 8px; border-top: 1px solid #eee; padding-top: 8px; }
+    .sg-paper .p-stamp { position: absolute; left: 34px; bottom: 74px; transform: rotate(-12deg); border: 2px solid rgba(220, 38, 38, .55); color: rgba(220, 38, 38, .6); font-weight: 800; letter-spacing: .1em; font-size: 12px; padding: 3px 8px; border-radius: 4px; }
+    .sg-paper.is-ticket { max-width: 250px; font-family: 'Overpass Mono', ui-monospace, monospace; font-size: 9.5px; padding: 18px 16px 22px; border-radius: 0; text-align: center;
+      -webkit-mask: radial-gradient(5px at 50% 100%, transparent 98%, #000) 50% 100% / 12px 100% repeat-x; mask: radial-gradient(5px at 50% 100%, transparent 98%, #000) 50% 100% / 12px 100% repeat-x; }
+    .sg-paper.is-ticket hr { border: 0; border-top: 1px dashed #bbb; margin: 8px 0; }
+    .sg-paper.is-ticket .t-row { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
+    .sg-paper.is-ticket .t-big { font-size: 14px; font-weight: 600; }
+    .sg-paper.is-enhanced { filter: contrast(1.05); }
+    [data-ocr] { border-radius: 3px; transition: background-color .15s, box-shadow .15s; }
+    .ocr-hit { background: rgba(95,150,249,.16); box-shadow: 0 0 0 1.5px #5F96F9; }
+    .ocr-warn { background: rgba(245,158,11,.16); box-shadow: 0 0 0 1.5px #F59E0B; }
+
+    /* Responsive dentro del escenario */
+    @media (max-width: 1100px) {
+      .sg-drop { padding: 36px 24px; }
+      .sg-illu { width: 200px; }
+    }
+    @media (max-width: 900px) {
+      .sg-editor { flex-direction: column; height: auto; }
+      .sg-preview { width: 100%; min-width: 0; height: 420px; }
+      .sg-form { overflow: visible; }
+      .sg-fbody { overflow: visible; }
+    }
+    @media (max-width: 760px) {
+      .sg-droprow { flex-direction: column; gap: 24px; }
+      .sg-qhead { display: none; }
+      .sg-rowin { flex-direction: column; align-items: stretch; gap: 12px; }
+      .sg-main { align-items: flex-start; gap: 12px; }
+      .sg-main > .sg-check { margin-top: 2px; }
+      .sg-cols { grid-template-columns: 1fr 1fr; gap: 10px 12px; grid-template-areas: 'doc doc' 'num date' 'party party' 'total total'; }
+      .sg-cols > .sg-cell:nth-child(1) { grid-area: doc; }
+      .sg-cols > .sg-cell:nth-child(2) { grid-area: num; }
+      .sg-cols > .sg-cell:nth-child(3) { grid-area: party; }
+      .sg-cols > .sg-cell:nth-child(4) { grid-area: date; }
+      .sg-cols > .sg-cell:nth-child(5) { grid-area: total; }
+      .sg-cell .sg-lbl { display: block; }
+      .sg-rowact { justify-content: flex-start; flex-wrap: wrap; min-width: 0; }
+      .sg-rowact .sg-btn { padding: 0 16px; }
+    }
+    @media (max-width: 640px) {
+      .sg-page { padding: 16px 12px; }
+      .sg-card { padding: 16px; border-radius: 14px; }
+      .sg-head { margin-bottom: 16px; }
+      .sg-head h2 { font-size: 20px; }
+      .sg-actions { width: 100%; }
+      .sg-actions .sg-btn-primary { flex: 1 1 0; padding: 10px 12px; }
+      .sg-dropwrap { padding: 16px; }
+      .sg-illu { width: 180px; }
+      .sg-drop { padding: 28px 16px; }
+      .sg-count { margin-left: 0; }
+      .sg-filters .sg-select { flex: 1 1 0; min-width: 0; }
+      .sg-modal { padding: 24px; }
+      .sg-totals { grid-template-columns: 1fr; }
+      .sg-sec { padding: 16px; }
+      .sg-fbody { padding: 12px; }
+      .sg-findings { padding: 16px; gap: 12px; }
+      .sg-fico { display: none; }
+      .sg-preview { height: 380px; }
+      .sg-toasts { left: 16px; right: 16px; bottom: 16px; align-items: stretch; }
+      .sg-toast { max-width: none; }
+      /* Líneas como tarjetas apiladas */
+      .sg-lines, .sg-lines tbody, .sg-lines tr, .sg-lines td { display: block; width: 100%; }
+      .sg-lines thead, .sg-lines colgroup { display: none; }
+      .sg-lines tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--g100); }
+      .sg-lines tr:first-child { padding-top: 0; }
+      .sg-lines td { padding: 0 !important; text-align: left !important; }
+      .sg-lines td:first-child, .sg-lines td:nth-child(4) { grid-column: 1 / -1; }
+      .sg-ftool { justify-content: space-between; align-items: flex-end; }
+      .sg-save { flex: 1 1 100%; padding: 9px 16px; }
+      .sg-lines td::before { content: attr(data-l); display: block; font-size: 11px; color: var(--g500); margin-bottom: 2px; }
+      .sg-lines .sg-ltotal { padding-top: 0; font-size: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #stage *, .sg-overlay, .sg-toast { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="pf" data-project="escaner">
+  <main>
+    <div id="pf-hero"></div>
+
+    <section class="pf-stage-wrap"><div class="pf-wrap">
+      <div class="pf-stage-bar">
+        <span class="pf-live">Demo interactiva · datos ficticios</span>
+        <button class="pf-btn" data-pf-reset>Reiniciar demo</button>
+      </div>
+      <div class="pf-stage" id="stage">
+        <div class="sg-app">
+          <div class="sg-page">
+            <section class="sg-card" id="sg-view" aria-live="polite"></section>
+          </div>
+        </div>
+        <input type="file" id="sg-file" class="sg-sr" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.zip" tabindex="-1" aria-hidden="true">
+        <div id="sg-overlay-root"></div>
+        <div class="sg-toasts" id="sg-toasts" role="status" aria-live="polite"></div>
+      </div>
+      <p class="pf-stage-note">«Subir facturas» carga cuatro documentos de ejemplo. También puedes soltar un PDF o una imagen tuya: se previsualiza en tu navegador y no se envía a ningún sitio; los datos extraídos son simulados.</p>
+    </div></section>
+
+    <section class="pf-how"><div class="pf-wrap">
+      <h2 class="pf-h2">Cómo está hecho</h2>
+      <p class="pf-lead">El OCR lo pone Google Document AI. El trabajo está en lo que pasa después: convertir una respuesta OCR imperfecta en una compra que cuadra fiscalmente, sin bloquear al usuario mientras sube cientos de documentos.</p>
+
+      <dl class="pf-facts">
+        <div><dt>Pipeline</dt><dd>5 capas</dd></div>
+        <div><dt>Procesadores OCR</dt><dd>5 tipos</dd></div>
+        <div><dt>Tests del backend</dt><dd>58 ficheros</dd></div>
+        <div><dt>Respuestas OCR reales</dt><dd>capturadas</dd></div>
+      </dl>
+
+      <div class="pf-grid">
+        <article class="pf-card">
+          <p class="pf-vs">ETL por capas · frente a mapear el OCR al formulario</p>
+          <h3>Un pipeline de cinco capas con DTOs tipados</h3>
+          <p>Extracción (adaptador de Document AI) → agrupación espacial de líneas → reconciliación fiscal → formateo del borrador → validación con puntuación de confianza. Cada capa se prueba por separado y cambiar de proveedor OCR solo toca el adaptador.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">Bloquear · frente a contabilizar algo que no cuadra</p>
+          <h3>Motor de reconciliación fiscal</h3>
+          <p>Funciones puras que rellenan bases y cuotas que faltan a partir de las líneas, detectan brutos confundidos con la base, redondeos y precios con IVA incluido. Cada hallazgo tiene severidad: «Bloquea creación», «Revisar» o «Info».</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">Cola persistente · frente a procesar dentro de la petición</p>
+          <h3>Cola asíncrona en Postgres</h3>
+          <p>Subir un ZIP o una carpeta solo encola. Un worker recoge documentos al arrancar y cada 30 s, y recupera los que llevan más de 15 min colgados: un reinicio no pierde trabajo y la subida no espera al OCR.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">Dividir el PDF · frente a una compra por archivo</p>
+          <h3>PDFs con varias facturas</h3>
+          <p>Un Custom Splitter de Document AI detecta dónde empieza cada factura y crea un documento hijo por segmento con confianza ≥ 0,80. Si el splitter falla, el PDF entero va al extractor y el usuario ve un aviso en lugar de un error.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">Fixtures capturados · frente a llamar a Google en los tests</p>
+          <h3>Tests con respuestas OCR reales</h3>
+          <p>Un script captura una vez la respuesta de Document AI para cada factura de prueba. Los tests unitarios, los golden de dominio y los E2E de Playwright la reproducen: deterministas, rápidos y sin coste por ejecución.</p>
+        </article>
+      </div>
+
+      <div class="pf-stack">
+        <h3>Stack</h3>
+        <dl>
+          <dt>OCR</dt><dd>Google Cloud Document AI: procesadores de factura de compra, factura de venta, ticket, nómina y splitter</dd>
+          <dt>Backend</dt><dd>Node.js · Express · PostgreSQL (Supabase) · cola con worker de polling</dd>
+          <dt>Frontend</dt><dd>React 19 · TypeScript · Tailwind CSS 4 · pdf.js para la vista previa · i18next</dd>
+          <dt>Móvil</dt><dd>Expo / React Native: los empleados fotografían tickets de gastos con el mismo pipeline</dd>
+          <dt>Calidad</dt><dd>Tests unitarios y golden en backend y frontend · E2E con Playwright</dd>
+        </dl>
+      </div>
+    </div></section>
+  </main>
+  <div id="pf-foot"></div>
+
+  <script src="../shared/projects.js"></script>
+  <script src="../shared/frame.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = (s, r = document) => r.querySelector(s);
+    const stage = $('#stage');
+    const view = $('#sg-view');
+    const overlayRoot = $('#sg-overlay-root');
+    const toastsEl = $('#sg-toasts');
+    const fileInput = $('#sg-file');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const money = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
+    const num2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+    const eur = (n) => money.format(n);
+    const numIn = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 4, useGrouping: false });
+    const priceIn = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false });
+    const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+    // ---------- Iconos ----------
+    const I = {
+      add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+      folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>',
+      check: '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>',
+      spin: '<svg class="sg-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>',
+      retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>',
+      doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 3.75h.008M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+      zin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>',
+      zout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
+      dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>',
+      back: '<svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/></svg>',
+    };
+
+    // Ilustración propia (no es el asset de Sygna): pila de facturas con línea de escaneo
+    const ILLU = `<svg viewBox="0 0 256 200" role="img" aria-label="Escanear facturas">
+      <ellipse cx="128" cy="186" rx="92" ry="8" fill="#D6E0FC" opacity=".6"/>
+      <rect x="62" y="30" width="118" height="150" rx="10" fill="#EEF2FE" transform="rotate(-8 121 105)"/>
+      <rect x="76" y="22" width="118" height="150" rx="10" fill="#fff" stroke="#D6E0FC" stroke-width="2"/>
+      <rect x="92" y="42" width="40" height="8" rx="4" fill="#5F96F9"/>
+      <rect x="150" y="42" width="28" height="8" rx="4" fill="#D6E0FC"/>
+      <rect x="92" y="62" width="86" height="5" rx="2.5" fill="#E5E7EB"/>
+      <rect x="92" y="74" width="64" height="5" rx="2.5" fill="#E5E7EB"/>
+      <rect x="92" y="96" width="86" height="1.5" fill="#E5E7EB"/>
+      <rect x="92" y="106" width="56" height="5" rx="2.5" fill="#E5E7EB"/><rect x="160" y="106" width="18" height="5" rx="2.5" fill="#D6E0FC"/>
+      <rect x="92" y="118" width="48" height="5" rx="2.5" fill="#E5E7EB"/><rect x="160" y="118" width="18" height="5" rx="2.5" fill="#D6E0FC"/>
+      <rect x="92" y="130" width="60" height="5" rx="2.5" fill="#E5E7EB"/><rect x="160" y="130" width="18" height="5" rx="2.5" fill="#D6E0FC"/>
+      <rect x="132" y="148" width="46" height="10" rx="5" fill="#7B97F9"/>
+      <g class="sg-scanline"><rect x="68" y="44" width="134" height="3" rx="1.5" fill="#5F96F9"/><rect x="68" y="47" width="134" height="16" fill="url(#sgbeam)"/></g>
+      <defs><linearGradient id="sgbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5F96F9" stop-opacity=".22"/><stop offset="1" stop-color="#5F96F9" stop-opacity="0"/></linearGradient></defs>
+      <circle cx="206" cy="40" r="16" fill="#5F96F9"/><path d="M199 40l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M46 70l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#7B97F9"/><path d="M214 130l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#D6E0FC"/>
+    </svg>`;
+
+    // ---------- Datos de ejemplo (todo inventado) ----------
+    const BUYER = { name: 'Alborada Servicios Integrales S.L.', cif: 'B-36912874', addr: 'Rúa do Progreso 41, 36202 Vigo' };
+    const SAMPLES = () => [
+      {
+        file: 'FAC-2026-0418.pdf', kind: 'factura', color: '#0F766E', outcomes: ['ok'],
+        data: {
+          number: 'FAC-2026-0418', date: '2026-10-14', due: '2026-11-13', pay: 'transferencia',
+          supplier: 'Papelería Ribera S.L.', cif: 'B-27493816', addr: 'Av. de Castelao 12, 27001 Lugo', detected: true,
+          lines: [
+            { c: 'Papel A4 80 g (caja 5 paquetes)', q: 4, p: 18.5, v: 21 },
+            { c: 'Tóner láser negro TN-2420', q: 2, p: 42.9, v: 21 },
+            { c: 'Archivador de palanca lomo ancho', q: 12, p: 2.4167, v: 21, pp: 2.42, lt: 29.0 },
+          ],
+          avisos: ['Línea 3: precio unitario ajustado de €2,42 a €2,4167 para cuadrar con el importe de línea (€29,00). El documento muestra menos decimales.'],
+        },
+      },
+      {
+        file: 'ticket_gasolinera.jpg', kind: 'ticket', outcomes: ['ok'],
+        data: {
+          concept: 'Gasóleo A (38,42 L)', number: 'T-0091-552817', date: '2026-10-16', time: '08:47', pay: 'tarjeta',
+          supplier: 'Estación de Servicio Monteluz', cif: 'B-15820463', addr: 'N-550 km 62, 15890 Santiago', detected: true,
+          lines: [{ c: 'Gasóleo A 38,42 L × 1,314 €/L', q: 1, p: 50.48, v: 21 }],
+        },
+      },
+      {
+        file: 'factura_hosting_oct.pdf', kind: 'factura', color: '#6D28D9', outcomes: ['ok'],
+        data: {
+          number: 'NB-26-10087', date: '2026-10-01', due: '2026-10-31', pay: 'domiciliacion',
+          supplier: 'Nubaria Cloud S.L.', cif: '', paperCif: 'B-70214583', addr: 'C/ Velázquez 88, 28006 Madrid', detected: false, stamp: true,
+          headerTotal: 1542.0,
+          lines: [
+            { c: 'Servidor dedicado NB-X4 (octubre)', q: 1, p: 890, v: 21 },
+            { c: 'Copias de seguridad 500 GB', q: 1, p: 110, v: 21 },
+            { c: 'Soporte técnico 24/7', q: 1, p: 200, v: 21 },
+          ],
+        },
+      },
+      {
+        file: 'escaneo_movil_003.png', kind: 'ticket', outcomes: ['noData', 'ok'],
+        data: {
+          concept: 'Cambio de aceite y filtro', number: 'TK-4471', date: '2026-10-09', time: '17:20', pay: 'tarjeta',
+          supplier: 'Talleres Fonteboa', cif: 'B-32605179', addr: 'Estrada de Ourense 3, 32900 Barbadás', detected: true,
+          lines: [{ c: 'Cambio de aceite 5W30 + filtro', q: 1, p: 74, v: 21 }],
+        },
+      },
+    ];
+
+    const TAXES = [[21, 'IVA general (21%)'], [10, 'IVA reducido (10%)'], [4, 'IVA superreducido (4%)'], [0, 'Exento (0%)']];
+    const PAY = { transferencia: 'Transferencia bancaria', domiciliacion: 'Domiciliación SEPA', tarjeta: 'Tarjeta de crédito/débito', efectivo: 'Efectivo' };
+    const STEPS = ['Aplicando OCR...', 'Extrayendo datos...', 'Validando datos...', 'Postprocesando...'];
+    const ERRORS = { noData: 'No se detectaron datos', upload: 'Error al subir', timeout: 'Tiempo de espera agotado', processing: 'Error en el procesamiento' };
+    const ERROR_DETAIL = { noData: 'Imagen demasiado oscura: el OCR no encontró texto legible.', upload: 'Formato no admitido. Usa PDF, JPG, PNG, WebP o ZIP.' };
+
+    // ---------- Estado ----------
+    let S;
+    const timers = new Set();
+    function freshState() {
+      return { docs: [], nextId: 1, purchaseNo: 1042, view: 'list', editingId: null, zoom: 1,
+        filters: { q: '', type: 'all', review: 'all' }, zip: null, interacted: false, autoplayed: S ? S.autoplayed : false };
+    }
+    function later(ms, fn) {
+      const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+      timers.add(t);
+      return t;
+    }
+    const jitter = (ms) => ms + Math.round(Math.random() * ms * 0.5);
+
+    // ---------- Cálculo fiscal (fuente única para cola, editor y papel) ----------
+    function lineTotal(l) { return r2(l.lt != null && l.p === l.ltp ? l.lt : l.q * l.p); }
+    function calc(data) {
+      let base = 0, vat = 0;
+      for (const l of data.lines) { const t = lineTotal(l); base += t; vat += r2(t * l.v / 100); }
+      base = r2(base); vat = r2(vat);
+      return { base, vat, total: r2(base + vat) };
+    }
+    function headerTotal(data) { return data.headerTotal != null ? data.headerTotal : calc(data).total; }
+    function findings(d) {
+      const out = [];
+      if (d.status !== 'done' && d.status !== 'created') return out;
+      const c = calc(d.data);
+      const h = headerTotal(d.data);
+      if (Math.abs(h - c.total) > 0.005) {
+        out.push({ sev: 'block', field: 'total', code: 'header_math_invalid',
+          msg: `Los importes de cabecera no cuadran (esperado ${num2.format(c.total)}, obtenido ${num2.format(h)})` });
+      }
+      if (!d.data.cif.trim()) out.push({ sev: 'review', field: 'cif', code: 'missing_supplier_tax_id', msg: 'Falta NIF/CIF del proveedor' });
+      if (!d.data.number.trim() && d.kind === 'factura') out.push({ sev: 'block', field: 'number', code: 'missing_invoice_number', msg: 'Falta el número de factura' });
+      if (c.total <= 0) out.push({ sev: 'block', field: 'total', code: 'total_zero', msg: 'El total no puede ser 0' });
+      return out;
+    }
+    const blocking = (d) => findings(d).filter((f) => f.sev === 'block');
+    const canCreate = (d) => d.status === 'done' && !d.detecting && blocking(d).length === 0;
+    const blockReason = (d) => {
+      if (d.detecting) return 'Detectando proveedor…';
+      const b = blocking(d);
+      return b.length ? (b[0].field === 'total' ? 'El total no coincide con los artículos' : b[0].msg) : '';
+    };
+
+    // ---------- Pipeline simulado ----------
+    function addDocs(list, { silent } = {}) {
+      const docs = list.map((s) => ({
+        id: S.nextId++, file: s.file, kind: s.kind, color: s.color, outcomes: s.outcomes, attempt: 0,
+        data: JSON.parse(JSON.stringify(s.data)), status: 'receiving', step: 0, selected: false, isNew: true,
+        userFile: s.userFile || null, objectUrl: s.objectUrl || null, mime: s.mime || '', errorKind: s.errorKind || null,
+      }));
+      docs.forEach((d) => {
+        d.data.lines.forEach((l) => { if (l.lt != null) l.ltp = l.p; });
+        d.orig = JSON.parse(JSON.stringify(d.data)); // el papel es el documento original: no cambia al editar
+      });
+      S.docs.push(...docs);
+      if (!silent) toast(`${docs.length} documento(s) añadido(s) a la cola`, 'info');
+      docs.forEach((d, i) => later(250 + i * 220, () => receive(d)));
+      render();
+    }
+    function receive(d) {
+      if (!alive(d)) return;
+      if (d.errorKind === 'upload') { d.status = 'error'; render(); return; }
+      d.status = 'queued'; render(); later(jitter(500), pump);
+    }
+    const alive = (d) => S.docs.includes(d);
+    function pump() {
+      let slots = 2 - S.docs.filter((d) => d.status === 'processing').length;
+      for (const d of S.docs) { if (slots <= 0) break; if (d.status === 'queued') { slots--; run(d); } }
+    }
+    function run(d) {
+      d.status = 'processing'; d.step = 0; render();
+      const tick = () => later(jitter(620), () => {
+        if (!alive(d)) return;
+        if (d.step < STEPS.length - 1) { d.step++; render(); tick(); } else finish(d);
+      });
+      tick();
+    }
+    function finish(d) {
+      const outcome = d.outcomes[Math.min(d.attempt, d.outcomes.length - 1)];
+      if (outcome === 'ok') {
+        d.status = 'done'; d.errorKind = null; d.detecting = true;
+        later(jitter(700), () => { if (!alive(d)) return; d.detecting = false; render(); });
+      } else { d.status = 'error'; d.errorKind = outcome; }
+      render(); pump();
+    }
+    function retry(d) {
+      d.attempt++; d.status = 'queued'; d.errorKind = null; d.selected = false; render(); later(400, pump);
+    }
+
+    // ---------- Subida ----------
+    function uploadWithModal(list, after) {
+      let done = 0;
+      const total = list.length;
+      const paint = () => {
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        overlayRoot.innerHTML = `<div class="sg-overlay"><div class="sg-modal" role="dialog" aria-modal="true" aria-labelledby="sg-pm-t">
+          <div class="sg-modal-ico">${I.doc}</div>
+          <h3 id="sg-pm-t">Procesando documentos</h3>
+          <p class="sg-sub">${done} de ${total} completados</p>
+          <div class="sg-pct">${pct}%</div>
+          <div class="sg-pbar"><i style="width:${pct}%"></i></div>
+          ${done < total ? `<div class="sg-current"><p class="sg-k">Procesando:</p><p class="sg-f">${esc(list[done].file)}</p></div>` : ''}
+          <p class="sg-help">Por favor, espera mientras procesamos tus documentos</p>
+        </div></div>`;
+      };
+      paint();
+      const step = () => later(jitter(380), () => {
+        done++; paint();
+        if (done < total) step();
+        else later(350, () => { overlayRoot.innerHTML = ''; addDocs(list); after && after(); });
+      });
+      step();
+    }
+    function loadSamples(prefix) {
+      const list = SAMPLES().map((s) => prefix ? { ...s, file: `${prefix}/${s.file}` } : s);
+      uploadWithModal(list);
+    }
+    let userDocN = 0;
+    function userSample(file) {
+      const okType = /\.(pdf|jpe?g|png|webp)$/i.test(file.name) || /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type);
+      userDocN++;
+      const isImg = /^image\//.test(file.type);
+      return {
+        file: file.name, kind: isImg ? 'ticket' : 'factura', outcomes: ['ok'], userFile: true, mime: file.type,
+        objectUrl: okType ? URL.createObjectURL(file) : null, errorKind: okType ? null : 'upload',
+        data: {
+          number: `DEMO-${String(100 + userDocN).padStart(4, '0')}`, concept: 'Compra de material', date: '2026-10-20', due: '2026-11-19', pay: 'transferencia',
+          supplier: 'Proveedor simulado S.L.', cif: 'B-00000000', addr: '—', detected: true,
+          lines: [{ c: 'Concepto simulado (la demo no lee tu archivo)', q: 1, p: 100, v: 21 }],
+        },
+      };
+    }
+    function handleFiles(files) {
+      S.interacted = true;
+      const arr = [...files];
+      if (!arr.length) return;
+      const zips = arr.filter((f) => /\.zip$/i.test(f.name));
+      const rest = arr.filter((f) => !/\.zip$/i.test(f.name)).map(userSample);
+      if (zips.length) {
+        extractZip(zips[0].name, () => {
+          const fromZip = SAMPLES().map((s) => ({ ...s, file: `${zips[0].name.replace(/\.zip$/i, '')}/${s.file}` }));
+          uploadWithModal([...rest, ...fromZip]);
+        });
+      } else uploadWithModal(rest);
+    }
+    function extractZip(name, after) {
+      S.zip = { name, pct: 0 }; render();
+      const step = () => later(120, () => {
+        S.zip.pct = Math.min(100, S.zip.pct + 9 + Math.random() * 12); render();
+        if (S.zip.pct < 100) step(); else later(200, () => { S.zip = null; render(); after(); });
+      });
+      step();
+    }
+
+    // ---------- Render: lista ----------
+    function visibleDocs() {
+      const { q, type, review } = S.filters;
+      const needle = q.trim().toLowerCase();
+      return S.docs.filter((d) => {
+        if (type !== 'all' && d.kind !== type) return false;
+        const nr = findings(d).length > 0;
+        if (review === 'with' && !nr) return false;
+        if (review === 'without' && nr) return false;
+        if (needle && ![d.file, d.data.supplier, d.data.number, d.data.concept].some((v) => String(v || '').toLowerCase().includes(needle))) return false;
+        return true;
+      });
+    }
+    // Las actualizaciones del pipeline solo repintan el listado; el editor se repinta por acciones del usuario
+    function render() { if (S.view === 'list') renderList(); }
+    // Solo se toca el DOM que cambia: así un clic no se pierde si el pipeline actualiza otra fila a la vez
+    function patch(el, html) { if (el._html !== html) { el.innerHTML = html; el._html = html; } }
+    const zipHTML = (style = '') => S.zip ? `<div class="sg-zip"${style}><p>Extrayendo ${esc(S.zip.name)}...</p><div class="sg-bar"><i style="width:${S.zip.pct}%"></i></div></div>` : '';
+    function renderList() {
+      if (!view.querySelector(':scope > .sg-list')) view.innerHTML = '<div class="sg-list"><div data-slot="head"></div><div data-slot="body"></div></div>';
+      const docs = S.docs;
+      const sel = docs.filter((d) => d.selected);
+      patch(view.querySelector('[data-slot="head"]'), `<div class="sg-head">
+          <h2>Escáner de documentos</h2>
+          <div class="sg-actions">
+            ${sel.length ? `
+              <button class="sg-btn sg-btn-primary sg-btn-sm" data-act="bulk-create">Crear compras seleccionadas</button>
+              <button class="sg-btn sg-btn-white sg-btn-sm" data-act="bulk-retry">${I.retry}Relanzar seleccionadas</button>
+              <button class="sg-btn sg-btn-white sg-btn-icon" data-act="bulk-delete" title="Eliminar ${sel.length} seleccionados" aria-label="Eliminar ${sel.length} seleccionados">${I.trash}</button>` : ''}
+            <button class="sg-btn sg-btn-primary${S.hint ? ' sg-pulse-hint' : ''}" data-act="upload" id="sg-up">${I.add}Subir facturas</button>
+            <button class="sg-btn sg-btn-primary" data-act="folder" title="Subir carpeta">${I.folder}Subir carpeta</button>
+          </div>
+        </div>`);
+      const body = view.querySelector('[data-slot="body"]');
+      const mode = docs.length ? 'queue' : 'drop';
+      if (body.dataset.mode !== mode) { body.dataset.mode = mode; body._html = null; body.innerHTML = ''; }
+      if (mode === 'drop') {
+        patch(body, `<div class="sg-dropwrap" data-drop>
+          <div class="sg-droprow">
+            <div class="sg-illu">${ILLU}</div>
+            <div class="sg-drop">
+              <h3>Arrastra y suelta archivos aquí</h3>
+              <p>PDF, JPG, PNG, WebP, ZIP o carpetas</p>
+              ${zipHTML()}
+              <button class="sg-btn sg-btn-white sg-btn-sm" data-act="pick">Seleccionar archivos</button>
+            </div>
+          </div>
+        </div>`);
+        return;
+      }
+      if (!body.firstElementChild) {
+        const opt = (v, cur, label) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`;
+        body.innerHTML = `
+          <div class="sg-filters">
+            <label class="sg-search"><span class="sg-sr">Buscar</span>${I.search}<input class="sg-input" id="sg-q" type="search" placeholder="Buscar documento, proveedor o cliente..." value="${esc(S.filters.q)}"></label>
+            <label><span class="sg-sr">Tipo</span><select class="sg-select" id="sg-type">${opt('all', S.filters.type, 'Todos los tipos')}${opt('factura', S.filters.type, 'Factura compra')}${opt('ticket', S.filters.type, 'Ticket compra')}</select></label>
+            <label><span class="sg-sr">Revisión</span><select class="sg-select" id="sg-rev">${opt('all', S.filters.review, 'Todos')}${opt('with', S.filters.review, 'Con revisión')}${opt('without', S.filters.review, 'Sin revisión')}</select></label>
+            <span class="sg-count"></span>
+          </div>
+          <div data-slot="zip"></div>
+          <div class="sg-queue">
+            <div data-slot="selbar"></div>
+            <div class="sg-qhead" aria-hidden="true">
+              <div class="sg-gap"></div>
+              <div class="sg-cols"><div>N° Documento</div><div>N° Factura</div><div>Proveedor</div><div>Fecha</div><div>Total</div></div>
+              <div class="sg-rowact" style="margin-left:16px"><span class="sg-btn" style="height:36px;padding:0 24px">Editar</span><span class="sg-btn" style="height:36px;padding:0 24px">Crear</span></div>
+            </div>
+            <div class="sg-rows" data-slot="rows"></div>
+            <div class="sg-addmore" data-drop><button data-act="pick">+ Suelta más archivos aquí o pulsa para elegirlos</button></div>
+          </div>`;
+      }
+      const vis = visibleDocs();
+      const selectable = docs.filter((d) => d.status !== 'created');
+      const allSel = selectable.length > 0 && selectable.every((d) => d.selected);
+      body.querySelector('.sg-count').textContent = `${vis.length} documentos`;
+      patch(body.querySelector('[data-slot="zip"]'), zipHTML(' style="margin:0 0 12px;max-width:none"'));
+      patch(body.querySelector('[data-slot="selbar"]'), `<div class="sg-selbar">
+          <button class="sg-check${allSel ? ' is-on' : ''}" data-act="sel-all" aria-label="Seleccionar todas" aria-pressed="${allSel}">${allSel ? I.check : sel.length ? '<span class="sg-dash"></span>' : ''}</button>
+          <span>${sel.length ? `${sel.length} de ${selectable.length} seleccionado${sel.length > 1 ? 's' : ''}` : 'Seleccionar todas'}</span>
+        </div>`);
+      const rows = body.querySelector('[data-slot="rows"]');
+      const ids = vis.map((d) => d.id).join(',');
+      if (rows.dataset.ids !== ids) {
+        rows.dataset.ids = ids;
+        rows.innerHTML = vis.length ? vis.map((d) => `<div data-rw="${d.id}"></div>`).join('') : '<div class="sg-empty">No hay documentos que coincidan con los filtros.</div>';
+      }
+      vis.forEach((d) => { patch(rows.querySelector(`[data-rw="${d.id}"]`), rowHTML(d)); d.isNew = false; });
+    }
+    const fmtDate = (iso) => iso ? iso.split('-').reverse().join('/') : '-';
+    function rowHTML(d) {
+      const f = findings(d);
+      const isProc = d.status === 'receiving' || d.status === 'queued' || d.status === 'processing';
+      const isErr = d.status === 'error';
+      const active = d.status === 'processing';
+      const nr = f.length > 0;
+      let border = '#f3f4f6';
+      if (d.selected) border = '#5F96F9';
+      else if (isErr) border = d.errorKind === 'noData' || d.errorKind === 'upload' ? '#ef4444' : '#fca5a5';
+      else if (active) border = '#60a5fa';
+      else if (isProc) border = '#d1d5db';
+      else if (d.status === 'done' && nr) border = '#FFC107';
+      const checkBorder = d.selected ? '#5F96F9' : isErr ? '#fca5a5' : nr ? '#FFC107' : active ? '#60a5fa' : '#d1d5db';
+      const cls = ['sg-row', isProc ? 'is-proc' : '', isErr ? 'is-err' : '', d.selected ? 'is-sel' : '', d.isNew ? 'is-new' : ''].join(' ');
+      const check = `<button class="sg-check${d.selected ? ' is-on' : ''}" data-act="sel" data-id="${d.id}" style="border-color:${checkBorder}" aria-label="Seleccionar documento" aria-pressed="${d.selected}"${d.status === 'created' ? ' disabled' : ''}>${d.selected ? I.check : ''}</button>`;
+      const warn = d.status === 'done' && nr ? `<span class="sg-badge sg-badge-warn">⚠ ${f.length} ${f.length > 1 ? 'revisiones' : 'revisión'}</span>` : '';
+      let main, act;
+      if (isProc) {
+        const lbl = active ? STEPS[d.step] : d.status === 'receiving' ? 'Recibiendo archivo...' : 'En cola...';
+        main = `<div class="sg-main">${check}
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            ${active ? I.spin : '<span class="sg-dot is-pulse" style="background:#9ca3af"></span>'}
+            <div style="min-width:0"><p class="sg-status-l" style="color:${active ? '#3b82f6' : '#9ca3af'}">${lbl}</p>
+            <p class="sg-v" style="color:${active ? '#2563eb' : '#9ca3af'}" title="${esc(d.file)}">${esc(d.file)}</p></div>
+          </div></div>`;
+        act = active ? '<span class="sg-pill sg-pill-proc"><i></i>Procesando...</span>' : '<span class="sg-pill sg-pill-wait"><i></i>En espera</span>';
+      } else if (isErr) {
+        main = `<div class="sg-main">${check}
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <span class="sg-dot" style="background:#ef4444"></span>
+            <div style="min-width:0"><p class="sg-status-l" style="color:#f87171">${ERRORS[d.errorKind] || ERRORS.processing}</p>
+            <p class="sg-v" style="color:#dc2626" title="${esc(d.file)}">${esc(d.file)}</p>
+            ${ERROR_DETAIL[d.errorKind] ? `<p class="sg-errmsg">${ERROR_DETAIL[d.errorKind]}</p>` : ''}</div>
+          </div></div>`;
+        act = d.errorKind === 'upload'
+          ? `<button class="sg-btn sg-btn-white" data-act="delete" data-id="${d.id}" style="height:36px;padding:0 20px">Quitar</button>`
+          : `<button class="sg-btn sg-btn-retry" data-act="retry" data-id="${d.id}" title="Relanzar procesamiento" style="height:36px;padding:0 24px">${I.retry}Relanzar</button>`;
+      } else {
+        const c = calc(d.data);
+        const isTicket = d.kind === 'ticket';
+        const dot = nr ? '#FFC107' : '#5F96F9';
+        const partyBadge = d.detecting
+          ? '<span class="sg-badge sg-badge-wait">Detectando proveedor…</span>'
+          : d.data.detected ? '<span class="sg-badge sg-badge-ok" title="Proveedor detectado">✓ Proveedor detectado</span>' : '';
+        main = `<div class="sg-main">${check}
+          <div class="sg-cols">
+            <div class="sg-cell"><p class="sg-lbl">N° Documento</p><div class="sg-docname"><span class="sg-dot" style="background:${dot}"></span><p class="sg-v" title="${esc(d.file)}">${esc(d.file)}</p></div></div>
+            <div class="sg-cell"><p class="sg-lbl">${isTicket ? 'Concepto' : 'N° Factura'}</p><p class="sg-v">${esc(isTicket ? d.data.concept : d.data.number || '-')}</p></div>
+            <div class="sg-cell"><p class="sg-lbl">Proveedor</p><div class="sg-party"><p class="sg-v" title="${esc(d.data.supplier)}">${esc(d.data.supplier)}</p>${partyBadge}</div></div>
+            <div class="sg-cell"><p class="sg-lbl">Fecha</p><p class="sg-v">${fmtDate(d.data.date)}</p></div>
+            <div class="sg-cell"><p class="sg-lbl">Total</p><div class="sg-total"><p class="sg-v">${eur(headerTotal(d.data))}</p>${isTicket ? `<span class="sg-iva">${d.data.lines[0].v}% IVA</span>` : ''}</div></div>
+          </div></div>`;
+        if (d.status === 'created') {
+          act = `<span class="sg-pill sg-pill-done">✓ Creada</span><span class="sg-created-id">Compra #${d.purchaseNo}</span>`;
+        } else {
+          const ok = canCreate(d);
+          const br = blockReason(d);
+          act = `<button class="sg-btn sg-btn-edit" data-act="edit" data-id="${d.id}" title="${blocking(d).length ? 'Revisa el documento antes de crear' : 'Editar'}">${blocking(d).length ? 'Revisar' : 'Editar'}</button>
+            <button class="sg-btn ${ok ? 'sg-btn-white' : ''}" data-act="create" data-id="${d.id}" ${ok ? 'title="Crear compra"' : `aria-disabled="true" title="${esc(br || 'No se puede crear')}"`}>Crear</button>`;
+        }
+      }
+      return `<div class="${cls}" style="border-color:${border}" data-row="${d.id}">${warn}<div class="sg-rowin">${main}<div class="sg-rowact">${act}</div></div></div>`;
+    }
+
+    // ---------- Render: editor ----------
+    function editingDoc() { return S.docs.find((d) => d.id === S.editingId); }
+    function paperHTML(d) {
+      if (d.userFile) {
+        if (!d.objectUrl) return '<div class="sg-noprev">Sin vista previa disponible</div>';
+        return /^image\//.test(d.mime)
+          ? `<img class="sg-userimg" src="${d.objectUrl}" alt="Vista previa de ${esc(d.file)}">`
+          : `<iframe class="sg-userprev" src="${d.objectUrl}" title="Vista previa de ${esc(d.file)}"></iframe>`;
+      }
+      const data = d.orig;
+      const c = calc(data);
+      if (d.kind === 'ticket') {
+        const l = data.lines[0];
+        return `<div class="sg-paper is-ticket${d.attempt > 0 ? ' is-enhanced' : ''}">
+          <div data-ocr="supplier"><b style="font-size:11px">${esc(data.supplier.toUpperCase())}</b></div>
+          <div>${esc(data.addr)}</div>
+          <div data-ocr="cif">CIF ${esc(data.cif)}</div>
+          <hr>
+          <div class="t-row"><span data-ocr="number">Nº ${esc(data.number)}</span><span data-ocr="date">${fmtDate(data.date)} ${esc(data.time || '')}</span></div>
+          <hr>
+          <div class="t-row" data-ocr="line-0"><span>${esc(l.c)}</span><span>${num2.format(lineTotal(l))}</span></div>
+          <hr>
+          <div class="t-row" data-ocr="base"><span>Base imponible</span><span>${num2.format(c.base)}</span></div>
+          <div class="t-row" data-ocr="vat"><span>IVA ${l.v}%</span><span>${num2.format(c.vat)}</span></div>
+          <div class="t-row t-big" data-ocr="total"><span>TOTAL €</span><span>${num2.format(c.total)}</span></div>
+          <hr>
+          <div>${data.pay === 'tarjeta' ? 'PAGO CON TARJETA ****4821' : 'EFECTIVO'}</div>
+          <div style="margin-top:6px">GRACIAS POR SU VISITA</div>
+        </div>`;
+      }
+      return `<div class="sg-paper">
+        ${data.stamp ? '<div class="p-stamp">PAGADO</div>' : ''}
+        <div class="p-top">
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <span class="p-mark" style="background:${d.color}"></span>
+            <div class="p-sup"><b data-ocr="supplier">${esc(data.supplier)}</b>${esc(data.addr)}<br><span data-ocr="cif">CIF ${esc(data.paperCif || data.cif)}</span></div>
+          </div>
+          <div><h4>FACTURA</h4><div class="p-meta"><span data-ocr="number">Nº ${esc(data.number)}</span><br><span data-ocr="date">Fecha ${fmtDate(data.date)}</span><br><span data-ocr="due">Vence ${fmtDate(data.due)}</span></div></div>
+        </div>
+        <div class="p-to"><small>Facturar a</small><b>${BUYER.name}</b><br>${BUYER.cif} · ${BUYER.addr}</div>
+        <table><thead><tr><th>Concepto</th><th class="r">Uds.</th><th class="r">Precio</th><th class="r">Importe</th></tr></thead><tbody>
+          ${data.lines.map((l, i) => `<tr data-ocr="line-${i}"><td>${esc(l.c)}</td><td class="r">${l.q}</td><td class="r">${num2.format(l.pp ?? l.p)}</td><td class="r">${num2.format(l.lt ?? l.q * l.p)}</td></tr>`).join('')}
+        </tbody></table>
+        <div class="p-sum">
+          <div data-ocr="base"><span>Base imponible</span><span>${num2.format(c.base)} €</span></div>
+          <div data-ocr="vat"><span>IVA 21%</span><span>${num2.format(c.vat)} €</span></div>
+          <div class="p-grand" data-ocr="total"><span>TOTAL</span><span>${num2.format(c.total)} €</span></div>
+        </div>
+        <div class="p-foot">Forma de pago: ${PAY[data.pay]}. ${data.pay === 'transferencia' ? 'ES12 3456 7890 1234 5678 9012.' : ''} Inscrita en el Registro Mercantil. Documento de ejemplo para la demo.</div>
+      </div>`;
+    }
+    function fieldHTML(key, label, value, { type = 'text', miss, hint, ocr } = {}) {
+      return `<label class="sg-field${miss ? ' is-miss' : ''}" data-ocr-field="${ocr || key}"><span>${label}${hint ? `<em class="sg-hintw">${hint}</em>` : ''}</span>
+        <input class="sg-input" type="${type}" data-f="${key}" value="${esc(value)}" ${miss ? 'placeholder="no detectado"' : ''}></label>`;
+    }
+    function renderEditor() {
+      const d = editingDoc();
+      if (!d) { S.view = 'list'; renderList(); return; }
+      const scroll = $('.sg-fbody', view)?.scrollTop || 0;
+      const active = document.activeElement;
+      const activeKey = active && view.contains(active) ? active.dataset.f || active.dataset.lf : null;
+      const caret = activeKey && active.selectionStart != null ? active.selectionStart : null;
+      const data = d.data;
+      const c = calc(data);
+      const h = headerTotal(data);
+      const f = findings(d);
+      const blocks = f.filter((x) => x.sev === 'block');
+      const isTicket = d.kind === 'ticket';
+      const saveTitle = blocks.length ? `Guardar bloqueado: ${blockReason(d)}` : 'Guardar documento';
+      const findingsPanel = f.length ? `<div class="sg-findings"><div class="sg-fico">${I.warn}</div><div style="flex:1;min-width:0">
+          <h3>Comprobaciones de coherencia fiscal</h3>
+          <ul>${f.map((x) => `<li class="sg-chip ${x.sev}"><div><b>${x.sev === 'block' ? 'Bloquea creación' : x.sev === 'review' ? 'Revisar' : 'Info'}</b><span>${esc(x.msg)}</span></div><code>${x.code}</code></li>`).join('')}</ul>
+        </div></div>` : '';
+      const avisos = data.avisos && data.avisos.length ? `<div class="sg-findings is-info"><div class="sg-fico">${I.info}</div><div style="flex:1;min-width:0">
+          <h3>Ajustes automáticos</h3><ul>${data.avisos.map((a) => `<li class="sg-chip info"><div><b>Info</b><span>${esc(a)}</span></div></li>`).join('')}</ul></div></div>` : '';
+      const userNote = d.userFile ? `<div class="sg-note">${I.info.replace('<svg', '<svg width="16" height="16" style="flex:none;margin-top:1px;color:#5F96F9"')}<span>Vista previa real de tu archivo, generada en tu navegador. Los datos extraídos son simulados: esta demo no envía el archivo a ningún servidor.</span></div>` : '';
+      const lines = data.lines.map((l, i) => `<tr data-ocr-field="line-${i}">
+          <td data-l="Concepto"><input class="sg-input" data-lf="c-${i}" value="${esc(l.c)}" aria-label="Concepto línea ${i + 1}"></td>
+          <td data-l="Cantidad"><input class="sg-input sg-num" data-lf="q-${i}" inputmode="decimal" value="${numIn(l.q)}" aria-label="Cantidad línea ${i + 1}"></td>
+          <td data-l="Precio unitario"><input class="sg-input sg-num" data-lf="p-${i}" inputmode="decimal" value="${priceIn(l.p)}" aria-label="Precio línea ${i + 1}"></td>
+          <td data-l="Tipo de impuesto"><select class="sg-select" data-lf="v-${i}" aria-label="Impuesto línea ${i + 1}">${TAXES.map(([v, n]) => `<option value="${v}"${v === l.v ? ' selected' : ''}>${n}</option>`).join('')}</select></td>
+          <td data-l="Total línea" class="sg-ltotal">${eur(lineTotal(l))}</td></tr>`).join('');
+      const mismatch = Math.abs(h - c.total) > 0.005 ? `<div class="sg-mismatch" data-ocr-field="total">
+          <p>El escáner detectó un total de <b>${eur(h)}</b> y el cálculo por artículos da <b>${eur(c.total)}</b>.
+            <span class="sg-mm-vals"><s>${eur(h)}</s> → <strong>${eur(c.total)}</strong><small>Diferencia: ${num2.format(Math.abs(r2(h - c.total)))} €</small></span></p>
+          <button class="sg-btn sg-btn-primary sg-btn-sm" data-act="apply-total">Aplicar total calculado</button></div>` : '';
+
+      view.innerHTML = `
+        <div class="sg-edback"><button class="sg-link" data-act="back">${I.back}Volver al listado</button><h2 title="${esc(d.file)}">Editar: ${esc(d.file)}</h2></div>
+        <div class="sg-editor">
+          <div class="sg-preview" aria-label="Vista previa factura">
+            <div class="sg-ptool">
+              <button data-act="zout" title="Alejar" aria-label="Alejar">${I.zout}</button>
+              <span>${Math.round(S.zoom * 100)}%</span>
+              <button data-act="zin" title="Acercar" aria-label="Acercar">${I.zin}</button>
+              ${d.objectUrl ? `<a href="${d.objectUrl}" download="${esc(d.file)}" title="Descargar" aria-label="Descargar">${I.dl}</a>` : ''}
+            </div>
+            <div class="sg-pscroll" id="sg-pscroll"><div class="sg-pzoom" style="zoom:${S.zoom}">${paperHTML(d)}</div></div>
+          </div>
+          <div class="sg-form">
+            <div class="sg-ftool">
+              ${isTicket ? '' : `<label>Documento<select class="sg-select" data-f="docKind"><option>Factura de compra</option><option>Abono</option></select></label>`}
+              <button class="sg-cancel" data-act="back">Cancelar</button>
+              <button class="sg-save" data-act="save" aria-disabled="${blocks.length > 0}" title="${esc(saveTitle)}">${isTicket ? 'Guardar Ticket' : 'Guardar Compra'}</button>
+            </div>
+            <div class="sg-fbody">
+              ${userNote}${findingsPanel}${avisos}
+              <section class="sg-sec"><h3>Datos del Documento</h3><div class="sg-fgrid">
+                <label class="sg-field"><span>Tipo de Documento</span><select class="sg-select" data-f="kind">
+                  <option${!isTicket ? ' selected' : ''}>Factura</option><option>Abono / Factura rectificativa</option><option${isTicket ? ' selected' : ''}>Ticket / Justificante</option><option>Otro documento</option></select></label>
+                ${fieldHTML('number', isTicket ? 'Nº Ticket' : 'Número de factura', data.number, { miss: !data.number })}
+                ${fieldHTML('date', 'Fecha de Emisión', fmtDate(data.date), { ocr: 'date' })}
+                ${isTicket ? fieldHTML('concept', 'Concepto', data.concept, { ocr: 'line-0' }) : fieldHTML('due', 'F. Vencimiento', fmtDate(data.due), { ocr: 'due' })}
+                <label class="sg-field"><span>Forma de Pago</span><select class="sg-select" data-f="pay">${Object.entries(PAY).map(([k, v]) => `<option value="${k}"${k === data.pay ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+              </div></section>
+              <section class="sg-sec"><h3>Proveedor / Cliente</h3><div class="sg-fgrid">
+                ${fieldHTML('supplier', 'Nombre del proveedor', data.supplier)}
+                ${fieldHTML('cif', 'NIF/CIF del proveedor', data.cif, { miss: !data.cif.trim(), hint: !data.cif.trim() ? 'Revisa el CIF' : '' })}
+                ${fieldHTML('addr', 'Dirección del proveedor', data.addr, { ocr: 'supplier' })}
+              </div></section>
+              <section class="sg-sec"><h3>Artículos</h3><div class="sg-lines-wrap"><table class="sg-lines">
+                <colgroup><col class="c-concept"><col class="c-qty"><col class="c-price"><col class="c-vat"><col class="c-total"></colgroup>
+                <thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unitario</th><th>Tipo de impuesto</th><th>Total línea</th></tr></thead>
+                <tbody>${lines}</tbody></table></div></section>
+              <section class="sg-sec"><h3>Totales</h3>
+                <div class="sg-totals">
+                  <div class="sg-tot" data-ocr-field="base"><span>Base imponible</span><strong>${eur(c.base)}</strong></div>
+                  <div class="sg-tot" data-ocr-field="vat"><span>Cuota IVA</span><strong>${eur(c.vat)}</strong></div>
+                  <div class="sg-tot" data-ocr-field="total"><span>Total</span><strong>${eur(c.total)}</strong>${Math.abs(h - c.total) > 0.005 ? `<em>Leído por el escáner: ${eur(h)}</em>` : ''}</div>
+                </div>${mismatch}
+              </section>
+            </div>
+          </div>
+        </div>`;
+      const body = $('.sg-fbody', view);
+      if (body) body.scrollTop = scroll;
+      if (activeKey) {
+        const el = view.querySelector(`[data-f="${activeKey}"], [data-lf="${activeKey}"]`);
+        if (el) { el.focus(); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch (_) { /* date inputs */ } }
+      }
+      // Resalta en el documento lo que el escáner marca como dudoso
+      f.forEach((x) => view.querySelectorAll(`.sg-preview [data-ocr="${x.field}"]`).forEach((el) => el.classList.add('ocr-warn')));
+    }
+    function openEditor(d) {
+      S.view = 'editor'; S.editingId = d.id; S.zoom = 1;
+      renderEditor();
+      view.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+    function closeEditor() { S.view = 'list'; S.editingId = null; render(); }
+    const parseNum = (v) => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+
+    // ---------- Modales y toasts ----------
+    function toast(msg, kind = 'ok') {
+      const el = document.createElement('div');
+      el.className = `sg-toast ${kind}`;
+      el.innerHTML = `<i aria-hidden="true">${kind === 'err' ? '!' : kind === 'info' ? 'i' : '✓'}</i><span>${esc(msg)}</span>`;
+      toastsEl.appendChild(el);
+      later(3400, () => { el.classList.add('out'); later(260, () => el.remove()); });
+    }
+    function confirmCreate(onOk) {
+      overlayRoot.innerHTML = `<div class="sg-overlay is-dim" data-act="modal-cancel"><div class="sg-modal is-md" role="dialog" aria-modal="true" aria-labelledby="sg-cc-t" data-stop>
+        <div class="sg-modal-ico">${I.info}</div>
+        <h3 id="sg-cc-t">Confirmar Creación</h3>
+        <p class="sg-msg">Este proceso de lectura puede contener errores. Es recomendable revisar los datos de la factura antes de crearla. ¿Deseas continuar?</p>
+        <div class="sg-modal-btns"><button class="sg-btn sg-btn-gray" data-act="modal-cancel">Cancelar</button><button class="sg-btn sg-btn-primary" data-act="modal-ok" id="sg-cc-ok">Crear Factura</button></div>
+      </div></div>`;
+      pendingConfirm = onOk;
+      $('#sg-cc-ok').focus();
+    }
+    let pendingConfirm = null;
+    function createDoc(d) { d.status = 'created'; d.selected = false; d.purchaseNo = S.purchaseNo++; }
+
+    // ---------- Eventos ----------
+    stage.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-act]');
+      if (!t || !stage.contains(t)) return;
+      if (t.dataset.act === 'modal-cancel' && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
+      S.interacted = true;
+      if (S.hint) { S.hint = false; render(); }
+      const d = t.dataset.id ? S.docs.find((x) => x.id === +t.dataset.id) : null;
+      switch (t.dataset.act) {
+        case 'upload': loadSamples(); break;
+        case 'folder': loadSamples('octubre'); break;
+        case 'pick': fileInput.click(); break;
+        case 'sel': if (d) { d.selected = !d.selected; render(); } break;
+        case 'sel-all': {
+          const selectable = S.docs.filter((x) => x.status !== 'created');
+          const all = selectable.every((x) => x.selected);
+          selectable.forEach((x) => { x.selected = !all; }); render(); break;
+        }
+        case 'retry': if (d) retry(d); break;
+        case 'delete': if (d) { S.docs = S.docs.filter((x) => x !== d); if (d.objectUrl) URL.revokeObjectURL(d.objectUrl); render(); } break;
+        case 'edit': if (d) openEditor(d); break;
+        case 'create':
+          if (!d) break;
+          if (!canCreate(d)) { toast(blockReason(d) || 'No se puede crear', 'err'); break; }
+          confirmCreate(() => { createDoc(d); render(); toast('Compra creada correctamente'); });
+          break;
+        case 'modal-ok': overlayRoot.innerHTML = ''; if (pendingConfirm) { const fn = pendingConfirm; pendingConfirm = null; fn(); } break;
+        case 'modal-cancel': overlayRoot.innerHTML = ''; pendingConfirm = null; break;
+        case 'bulk-create': {
+          const sel = S.docs.filter((x) => x.selected);
+          const ok = sel.filter(canCreate);
+          const pend = sel.length - ok.length;
+          ok.forEach(createDoc); sel.forEach((x) => { x.selected = false; }); render();
+          if (!ok.length) toast('No se pudo crear ninguna compra. Revisa los documentos seleccionados.', 'err');
+          else if (pend) toast(`Creadas ${ok.length} compras. ${pend} pendientes de revisión.`, 'info');
+          else toast(ok.length === 1 ? 'Compra creada correctamente' : `Creadas ${ok.length} compras.`);
+          break;
+        }
+        case 'bulk-retry': {
+          const sel = S.docs.filter((x) => x.selected);
+          const errs = sel.filter((x) => x.status === 'error' && x.errorKind !== 'upload');
+          sel.forEach((x) => { x.selected = false; });
+          errs.forEach(retry); render();
+          if (!errs.length) toast('No se pudo relanzar ningún documento seleccionado.', 'err');
+          else toast(`Relanzados ${errs.length} documentos. ${sel.length - errs.length} no se pudieron relanzar.`, 'info');
+          break;
+        }
+        case 'bulk-delete': {
+          const sel = S.docs.filter((x) => x.selected);
+          sel.forEach((x) => x.objectUrl && URL.revokeObjectURL(x.objectUrl));
+          S.docs = S.docs.filter((x) => !x.selected); render();
+          toast(`${sel.length} documento(s) eliminado(s)`, 'info');
+          break;
+        }
+        case 'back': closeEditor(); break;
+        case 'zin': S.zoom = Math.min(2, r2(S.zoom + 0.25)); renderEditor(); break;
+        case 'zout': S.zoom = Math.max(0.5, r2(S.zoom - 0.25)); renderEditor(); break;
+        case 'apply-total': { const ed = editingDoc(); ed.data.headerTotal = calc(ed.data).total; renderEditor(); toast('Total calculado aplicado', 'info'); break; }
+        case 'save': {
+          const ed = editingDoc();
+          const b = blocking(ed);
+          if (b.length) { toast(`No se puede guardar: ${blockReason(ed)}`, 'err'); break; }
+          closeEditor(); toast('Documento guardado. Ya puedes crear la compra.');
+          break;
+        }
+      }
+    });
+    stage.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.id === 'sg-q') { S.filters.q = t.value; renderList(); return; }
+      const ed = S.view === 'editor' && editingDoc();
+      if (!ed) return;
+      if (t.dataset.f === 'date' || t.dataset.f === 'due') {
+        const m = t.value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) ed.data[t.dataset.f] = `${m[3]}-${m[2]}-${m[1]}`;
+        return;
+      }
+      if (t.dataset.f && t.dataset.f in ed.data) { ed.data[t.dataset.f] = t.value; if (t.dataset.f === 'cif' || t.dataset.f === 'number') renderEditor(); return; }
+      if (t.dataset.lf) {
+        const [k, i] = t.dataset.lf.split('-');
+        const l = ed.data.lines[+i];
+        if (k === 'c') { l.c = t.value; return; }
+        if (k === 'q') l.q = parseNum(t.value);
+        if (k === 'p') l.p = parseNum(t.value);
+        // Mientras se escribe solo se refrescan importes; el resto (hallazgos, cuadre) al confirmar (change)
+        const c = calc(ed.data);
+        const row = t.closest('tr');
+        row.querySelector('.sg-ltotal').textContent = eur(lineTotal(l));
+        const tots = view.querySelectorAll('.sg-tot strong');
+        [c.base, c.vat, c.total].forEach((v, j) => { tots[j].textContent = eur(v); });
+      }
+    });
+    stage.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.id === 'sg-type') { S.filters.type = t.value; renderList(); return; }
+      if (t.id === 'sg-rev') { S.filters.review = t.value; renderList(); return; }
+      const ed = S.view === 'editor' && editingDoc();
+      if (ed && t.dataset.lf && t.dataset.lf.startsWith('v-')) { ed.data.lines[+t.dataset.lf.split('-')[1]].v = +t.value; renderEditor(); }
+      if (ed && t.dataset.lf && /^[qp]-/.test(t.dataset.lf)) renderEditor();
+      if (ed && t.dataset.f === 'pay') ed.data.pay = t.value;
+    });
+    // Campo ↔ zona del documento: al enfocar o pasar por un campo se marca dónde lo leyó el OCR
+    const hit = (key, on) => view.querySelectorAll(`.sg-preview [data-ocr="${key}"]`).forEach((el) => el.classList.toggle('ocr-hit', on));
+    ['focusin', 'mouseover'].forEach((ev) => stage.addEventListener(ev, (e) => { const f = e.target.closest('[data-ocr-field]'); if (f) hit(f.dataset.ocrField, true); }));
+    ['focusout', 'mouseout'].forEach((ev) => stage.addEventListener(ev, (e) => { const f = e.target.closest('[data-ocr-field]'); if (f) hit(f.dataset.ocrField, false); }));
+    stage.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey || !e.target.closest('#sg-pscroll')) return;
+      e.preventDefault();
+      S.zoom = Math.min(2, Math.max(0.5, r2(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1)))); renderEditor();
+    }, { passive: false });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlayRoot.querySelector('[data-act="modal-cancel"]')) { overlayRoot.innerHTML = ''; pendingConfirm = null; }
+    });
+    fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+    // Arrastrar y soltar en cualquier zona [data-drop]
+    let dragDepth = 0;
+    stage.addEventListener('dragenter', (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); dragDepth++; view.querySelectorAll('[data-drop]').forEach((el) => el.classList.add('is-drag')); });
+    stage.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+    stage.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) view.querySelectorAll('[data-drop]').forEach((el) => el.classList.remove('is-drag')); });
+    stage.addEventListener('drop', (e) => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault(); dragDepth = 0;
+      view.querySelectorAll('[data-drop]').forEach((el) => el.classList.remove('is-drag'));
+      if (S.view === 'editor') closeEditor();
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // ---------- Autoplay: si el visitante no toca nada, la demo arranca sola una vez ----------
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting) || S.autoplayed) return;
+      S.autoplayed = true;
+      io.disconnect();
+      S.hint = true; render();
+      later(2600, () => { if (!S.interacted && !S.docs.length) loadSamples(); });
+    }, { threshold: 0.45 });
+
+    // ---------- Reinicio ----------
+    window.demoReset = function () {
+      timers.forEach(clearTimeout); timers.clear();
+      if (S) S.docs.forEach((d) => d.objectUrl && URL.revokeObjectURL(d.objectUrl));
+      overlayRoot.innerHTML = ''; toastsEl.innerHTML = ''; pendingConfirm = null;
+      S = freshState(); S.interacted = true;
+      render();
+    };
+    S = freshState();
+    render();
+    io.observe(stage);
+    // Gancho para la verificación automática
+    window.__escaner = { state: () => S, loadSamples };
+  })();
+  </script>
+</body>
+</html>

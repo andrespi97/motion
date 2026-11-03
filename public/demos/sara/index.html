@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sara · asistente IA · Andrés Piñeiro</title>
+  <meta name="description" content="Demo interactiva de Sara: agente IA que consulta los datos de la empresa y deriva a soporte humano cuando no basta.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Overpass:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/frame.css">
+  <style>
+    /* ——— Producto: Sara (Sygna). Tokens de SaraChatShell / SaraResultTable / HelpCenterPanel ——— */
+    #stage {
+      --sa-purple: #7866F2;
+      --sa-purple-hover: #6754E8;
+      --sa-purple-ink: #5A3FD6;
+      --sa-purple-soft: #F3F0FF;
+      --sa-avatar: #E4DCFF;
+      --sa-shell: #F6F5FB;
+      --sa-ring: #E4E0F2;
+      --sa-ring-2: #EEEAF8;
+      --sa-ink: #1C2740;
+      --sa-ink-2: #4A5670;
+      --sa-muted: #7A7390;
+      --sa-muted-2: #8B849C;
+      --sa-faint: #9AA0B4;
+      --sa-chip-ink: #4A4270;
+      --sa-pill-ink: #5A5478;
+      --sa-cap: #6B5CC4;
+      --sa-placeholder: #B3ADC8;
+      --sa-warn-bg: #FFF4E5; --sa-warn: #9A5800;
+      --sa-ok-bg: #EAF8EE;   --sa-ok: #1F7A38;
+      --sa-mute-bg: #EEF1F6; --sa-mute: #5C6B80;
+      --sa-system: #FFF7E0;  --sa-system-ink: #7A5A00;
+      --sa-support: #5F96F9; --sa-support-soft: #E8F0FF;
+      background: linear-gradient(180deg, #E9E6F5 0%, #EEF0F7 100%);
+      color: var(--sa-ink);
+      font-family: 'Overpass', 'Lexend Deca', system-ui, sans-serif;
+      padding: 28px;
+    }
+    #stage *, #stage *::before, #stage *::after { box-sizing: border-box; }
+    #stage button { font-family: inherit; cursor: pointer; }
+    #stage button:disabled { cursor: not-allowed; }
+    #stage :focus-visible { outline: 2px solid var(--sa-purple); outline-offset: 2px; }
+
+    .sa-shell {
+      position: relative; display: flex; flex-direction: column; overflow: hidden;
+      height: 680px; max-width: 980px; margin: 0 auto;
+      border-radius: 28px; border: 1px solid var(--sa-ring); background: var(--sa-shell);
+      box-shadow: 0 24px 60px rgba(48, 32, 96, 0.12);
+    }
+    .sa-glow {
+      pointer-events: none; position: absolute; inset: 0 0 auto 0; height: 160px;
+      background:
+        radial-gradient(120% 80% at 10% -20%, rgba(120, 102, 242, 0.18), transparent 55%),
+        radial-gradient(80% 60% at 90% 0%, rgba(2, 155, 255, 0.12), transparent 50%);
+    }
+
+    .sa-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; }
+    .sa-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .sa-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 16px; background: #fff; box-shadow: 0 4px 14px rgba(120, 102, 242, 0.2); }
+    .sa-eyebrow { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.28em; color: var(--sa-purple); }
+    .sa-sub { margin: 0; font-size: 12px; color: var(--sa-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .sa-sub .sa-health { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .15); }
+    .sa-head-r { display: flex; align-items: center; gap: 8px; }
+    .sa-pill {
+      border: 0; border-radius: 999px; background: rgba(255, 255, 255, .8); padding: 4px 10px;
+      font-size: 11px; font-weight: 500; color: var(--sa-pill-ink); box-shadow: inset 0 0 0 1px var(--sa-ring); white-space: nowrap;
+    }
+    button.sa-pill { padding: 6px 12px; font-size: 12px; transition: background .15s; }
+    button.sa-pill:hover { background: #fff; }
+    .sa-shell.is-support .sa-sub { color: #2f63c9; font-weight: 500; }
+    .sa-shell.is-support .sa-health { background: var(--sa-support); box-shadow: 0 0 0 3px rgba(95, 150, 249, .18); animation: sa-pulse 1.4s ease-in-out infinite; }
+
+    .sa-scroll { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px; scroll-behavior: smooth; }
+    .sa-thread { display: flex; flex-direction: column; gap: 26px; padding-bottom: 16px; min-height: 100%; }
+
+    /* Estado vacío */
+    .sa-empty { margin-top: auto; padding-bottom: 20px; }
+    .sa-empty .sa-hello { margin: 0; font-size: 14px; color: var(--sa-muted); }
+    .sa-empty h2 { margin: 4px 0 0; max-width: 560px; font-size: 32px; font-weight: 500; line-height: 1.15; color: var(--sa-ink); letter-spacing: -0.01em; }
+    .sa-empty .sa-label { margin: 22px 0 8px; font-size: 11px; color: var(--sa-muted-2); letter-spacing: .04em; }
+    .sa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sa-chip {
+      border: 0; border-radius: 999px; background: #fff; padding: 7px 12px; font-size: 12px; color: var(--sa-chip-ink);
+      box-shadow: inset 0 0 0 1px var(--sa-ring); transition: background .15s;
+    }
+    .sa-chip:hover:not(:disabled) { background: var(--sa-purple-soft); }
+    .sa-chip:disabled { opacity: .5; }
+    .sa-chip.is-out { color: #8a4b00; box-shadow: inset 0 0 0 1px #f3dfc0; background: #fffaf2; }
+    .sa-chip.is-out:hover:not(:disabled) { background: #fff3e0; }
+    .sa-tour {
+      margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px;
+      background: var(--sa-purple); color: #fff; padding: 9px 16px 9px 13px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(120, 102, 242, 0.28); transition: background .15s;
+    }
+    .sa-tour:hover { background: var(--sa-purple-hover); }
+
+    /* Mensajes */
+    .sa-row { display: flex; gap: 12px; animation: sa-in .28s ease-out both; }
+    .sa-row.is-user { justify-content: flex-end; }
+    .sa-col { min-width: 0; max-width: 82%; display: flex; flex-direction: column; gap: 10px; }
+    .sa-col.is-wide { flex: 1; max-width: none; }
+    .sa-row.is-user .sa-col { max-width: 72%; gap: 4px; }
+    .sa-who { margin: 0; font-size: 11px; color: var(--sa-faint); }
+    .sa-row.is-user .sa-who { text-align: right; }
+    .sa-avatar {
+      flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 14px; font-weight: 600;
+    }
+    .sa-avatar.is-sara { margin-top: 4px; background: #fff; box-shadow: 0 4px 12px rgba(16, 36, 71, 0.08); }
+    .sa-avatar.is-user { margin-top: 20px; background: var(--sa-avatar); color: var(--sa-purple-ink); }
+    .sa-avatar.is-agent { margin-top: 20px; background: var(--sa-support-soft); color: #2f63c9; }
+    .sa-bubble-user {
+      border-radius: 20px 6px 20px 20px; background: var(--sa-purple); color: #fff; padding: 12px 16px;
+      font-size: 14px; font-weight: 500; line-height: 1.55; box-shadow: 0 8px 20px rgba(120, 102, 242, 0.28); overflow-wrap: anywhere;
+    }
+    .sa-bubble {
+      border-radius: 6px 20px 20px 20px; background: #fff; padding: 14px 16px; font-size: 14px; line-height: 1.6;
+      box-shadow: 0 8px 24px rgba(28, 20, 54, 0.06), inset 0 0 0 1px var(--sa-ring-2); overflow-wrap: anywhere;
+    }
+    .sa-bubble p { margin: 0; }
+    .sa-bubble p + p { margin-top: 8px; }
+    .sa-bubble strong { font-weight: 600; }
+    .sa-bubble.is-agent { box-shadow: 0 8px 24px rgba(28, 20, 54, 0.06), inset 0 0 0 1px #dbe7fd; }
+    .sa-bubble.is-system { background: var(--sa-system); color: var(--sa-system-ink); box-shadow: inset 0 0 0 1px #f5e3a8; font-size: 13px; }
+    .sa-note { margin: 0; font-size: 11px; font-weight: 500; color: var(--sa-muted-2); display: flex; align-items: center; gap: 6px; }
+    .sa-note code { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; background: var(--sa-purple-soft); color: var(--sa-purple-ink); padding: 1px 6px; border-radius: 6px; }
+    .sa-spin { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #d9d3f7; border-top-color: var(--sa-purple); animation: sa-rot .8s linear infinite; }
+    .sa-note .sa-check { color: #22a55a; }
+    .sa-running { color: var(--sa-muted); font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+    .sa-dots { display: inline-flex; gap: 3px; }
+    .sa-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--sa-purple); opacity: .35; animation: sa-dot 1.1s ease-in-out infinite; }
+    .sa-dots.is-support i { background: var(--sa-support); }
+    .sa-dots i:nth-child(2) { animation-delay: .15s; }
+    .sa-dots i:nth-child(3) { animation-delay: .3s; }
+    .sa-caret::after { content: ''; display: inline-block; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--sa-purple); opacity: .6; animation: sa-blink .9s steps(2) infinite; }
+
+    /* Tabla de resultados (SaraResultTable) */
+    .sa-table { margin-top: 12px; overflow: hidden; border-radius: 12px; border: 1px solid #E6E4F5; background: #fff; animation: sa-in .3s ease-out both; }
+    .sa-table-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--sa-ring-2); background: #FBF9FF; padding: 8px 14px; font-size: 11px; }
+    .sa-table-cap b { font-weight: 600; letter-spacing: .04em; color: var(--sa-cap); }
+    .sa-table-cap span { color: var(--sa-muted-2); white-space: nowrap; }
+    .sa-table-x { overflow-x: auto; }
+    .sa-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sa-table th { text-align: left; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--sa-muted-2); padding: 8px 14px; white-space: nowrap; }
+    .sa-table td { border-top: 1px solid #F0EEF6; padding: 10px 14px; color: var(--sa-ink-2); white-space: nowrap; }
+    .sa-table td.is-name { color: var(--sa-ink); font-weight: 500; white-space: normal; min-width: 130px; }
+    .sa-table td.is-num { font-variant-numeric: tabular-nums; }
+    .sa-tone { display: inline-flex; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
+    .sa-tone.warn { background: var(--sa-warn-bg); color: var(--sa-warn); }
+    .sa-tone.ok { background: var(--sa-ok-bg); color: var(--sa-ok); }
+    .sa-tone.mute { background: var(--sa-mute-bg); color: var(--sa-mute); }
+    .sa-suggest { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; animation: sa-in .3s ease-out both; }
+
+    /* Derivación a soporte */
+    .sa-handoff { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .sa-btn-yes, .sa-btn-no { border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; transition: background .15s, opacity .15s; }
+    .sa-btn-yes { border: 0; background: var(--sa-purple); color: #fff; }
+    .sa-btn-yes:hover:not(:disabled) { background: var(--sa-purple-hover); }
+    .sa-btn-no { border: 1px solid #d1d5db; background: #fff; color: #374151; }
+    .sa-btn-no:hover:not(:disabled) { background: #f9fafb; }
+    .sa-handoff button:disabled { opacity: .45; }
+    .sa-handoff button.is-chosen { opacity: 1; box-shadow: 0 0 0 3px rgba(120, 102, 242, .2); }
+
+    .sa-divider { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--sa-muted); animation: sa-in .3s ease-out both; }
+    .sa-divider::before, .sa-divider::after { content: ''; flex: 1; height: 1px; background: var(--sa-ring); }
+    .sa-divider span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .sa-divider.is-support { color: #2f63c9; }
+    .sa-divider.is-support::before, .sa-divider.is-support::after { background: #d6e4fd; }
+
+    .sa-queue {
+      align-self: center; width: min(360px, 100%); border-radius: 16px; background: #fff; padding: 14px 16px;
+      box-shadow: inset 0 0 0 1px #dbe7fd, 0 8px 24px rgba(28, 20, 54, 0.05); animation: sa-in .3s ease-out both;
+    }
+    .sa-queue-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--sa-muted-2); text-transform: uppercase; letter-spacing: .06em; }
+    .sa-queue-top b { color: #2f63c9; font-weight: 600; }
+    .sa-queue p { margin: 8px 0 10px; font-size: 14px; font-weight: 500; color: var(--sa-ink); }
+    .sa-bar { height: 4px; border-radius: 999px; background: var(--sa-support-soft); overflow: hidden; }
+    .sa-bar i { display: block; height: 100%; width: 35%; border-radius: inherit; background: var(--sa-support); animation: sa-slide 1.3s ease-in-out infinite; }
+    .sa-queue.is-done .sa-bar i { width: 100%; animation: none; }
+
+    .sa-rating { margin-top: 12px; display: flex; gap: 4px; }
+    .sa-star { border: 0; background: none; padding: 2px; color: #d6d3e4; transition: color .12s, transform .12s; }
+    .sa-star svg { display: block; width: 26px; height: 26px; }
+    .sa-star.is-on { color: #f5b301; }
+    .sa-star:hover:not(:disabled) { transform: scale(1.12); }
+    .sa-thanks { margin: 10px 0 0; font-size: 13px; color: var(--sa-ok); font-weight: 500; }
+
+    /* Composer (SaraComposer) */
+    .sa-composer { position: relative; z-index: 1; padding: 4px 24px 20px; }
+    .sa-box { display: flex; align-items: flex-end; gap: 8px; border-radius: 22px; background: #fff; padding: 8px 8px 8px 16px; box-shadow: 0 12px 32px rgba(48, 32, 96, 0.1), inset 0 0 0 1px var(--sa-ring); }
+    .sa-box textarea {
+      flex: 1; min-width: 0; max-height: 120px; resize: none; border: 0; background: transparent; outline: none;
+      padding: 10px 0; font: inherit; font-size: 14px; line-height: 1.4; color: var(--sa-ink);
+    }
+    .sa-box textarea::placeholder { color: var(--sa-placeholder); }
+    .sa-box textarea:disabled { cursor: not-allowed; }
+    .sa-send { flex: none; margin-bottom: 2px; width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--sa-purple); color: #fff; transition: background .15s, opacity .15s; }
+    .sa-send:hover:not(:disabled) { background: var(--sa-purple-hover); }
+    .sa-send:disabled { opacity: .4; }
+    .sa-shell.is-support .sa-send { background: var(--sa-support); }
+    .sa-shell.is-support .sa-send:hover:not(:disabled) { background: #4b7edd; }
+    .sa-hint { margin: 8px 4px 0; font-size: 11px; color: var(--sa-muted-2); text-align: center; }
+
+    @keyframes sa-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes sa-rot { to { transform: rotate(360deg); } }
+    @keyframes sa-dot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+    @keyframes sa-blink { to { opacity: 0; } }
+    @keyframes sa-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    @keyframes sa-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+
+    /* Control de la demo bajo el escenario */
+    .sa-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .sa-brand > div { min-width: 0; }
+    .sa-sub > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .sa-ctl { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .sa-ctl input { accent-color: #fcce9d; width: 15px; height: 15px; margin: 0; }
+
+    @media (max-width: 760px) {
+      #stage { padding: 0; background: var(--sa-shell); }
+      .sa-shell { height: 640px; border-radius: 0; border: 0; box-shadow: none; }
+      .sa-head { padding: 14px 16px; }
+      .sa-head .sa-company { display: none; }
+      .sa-scroll { padding: 6px 14px; }
+      .sa-composer { padding: 4px 14px 14px; }
+      .sa-empty h2 { font-size: 26px; }
+      .sa-avatar { width: 30px; height: 30px; font-size: 12px; }
+      .sa-avatar.is-user, .sa-avatar.is-agent { display: none; }
+      .sa-row { gap: 8px; }
+      .sa-col { max-width: 90%; }
+      .sa-row.is-user .sa-col { max-width: 85%; }
+      .sa-hint { display: none; }
+    }
+    /* En móvil cada fila de la tabla pasa a tarjeta: nombre + estado arriba, resto debajo. */
+    @media (max-width: 560px) {
+      .sa-table table, .sa-table tbody { display: block; }
+      .sa-table thead { display: none; }
+      .sa-table tr { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 3px 10px; padding: 10px 14px; }
+      .sa-table tr + tr { border-top: 1px solid #F0EEF6; }
+      .sa-table td { border: 0; padding: 0; white-space: normal; }
+      .sa-table td.is-name { grid-column: 1; grid-row: 1; min-width: 0; }
+      .sa-table td.is-status { grid-column: 2; grid-row: 1; }
+      .sa-table td.is-meta { grid-column: 1 / -1; font-size: 12px; color: var(--sa-muted-2); }
+      .sa-table td.is-meta::before { content: attr(data-label) ': '; color: var(--sa-faint); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #stage *, #stage *::before, #stage *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+      .sa-scroll { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body class="pf" data-project="sara">
+  <main>
+    <div id="pf-hero"></div>
+
+    <section class="pf-stage-wrap"><div class="pf-wrap">
+      <div class="pf-stage-bar">
+        <span class="pf-live">Demo interactiva · datos ficticios</span>
+        <button class="pf-btn" data-pf-reset>Reiniciar demo</button>
+      </div>
+      <div class="pf-stage" id="stage">
+        <div class="sa-shell" id="sa-shell">
+          <div class="sa-glow" aria-hidden="true"></div>
+          <header class="sa-head">
+            <div class="sa-brand">
+              <div class="sa-tile" aria-hidden="true"><svg class="sa-mark" width="22" height="22" viewBox="0 0 24 24"></svg></div>
+              <div>
+                <p class="sa-eyebrow">SARA</p>
+                <p class="sa-sub"><span class="sa-health" aria-hidden="true"></span><span id="sa-status">Agente de Sygna listo</span></p>
+              </div>
+            </div>
+            <div class="sa-head-r">
+              <span class="sa-pill sa-company">Talleres Brisa S.L.</span>
+              <button type="button" class="sa-pill" id="sa-new">Nueva conversación</button>
+            </div>
+          </header>
+          <div class="sa-scroll" id="sa-scroll">
+            <div class="sa-thread" id="sa-thread" aria-live="polite"></div>
+          </div>
+          <div class="sa-composer">
+            <form class="sa-box" id="sa-form">
+              <textarea id="sa-input" rows="1" placeholder="Escribe tu pregunta..." aria-label="Mensaje para Sara"></textarea>
+              <button type="submit" class="sa-send" id="sa-send" aria-label="Enviar" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 20L21 12L3 4V10L15 12L3 14V20Z" fill="currentColor"/></svg>
+              </button>
+            </form>
+            <p class="sa-hint">Prueba a escribir libremente: «¿quién falta por fichar?», «quiero darme de baja», «pásame con una persona»…</p>
+          </div>
+        </div>
+      </div>
+      <p class="pf-stage-note">
+        <label class="sa-ctl"><input type="checkbox" id="sa-offhours"> Simular fuera del horario de soporte (L–V, 9:00–18:00)</label>
+      </p>
+    </div></section>
+
+    <section class="pf-how"><div class="pf-wrap">
+      <h2 class="pf-h2">Cómo está hecho</h2>
+      <p class="pf-lead">En producción son dos piezas que construí por separado: <strong>Sara</strong>, el agente del panel de administración que consulta los datos de la empresa con herramientas, y el <strong>asistente del Centro de ayuda</strong>, un RAG sobre la documentación que deriva a una persona cuando no basta. Esta demo las une en un solo hilo para enseñar las dos.</p>
+
+      <dl class="pf-facts">
+        <div><dt>Tools (solo lectura)</dt><dd>27</dd></div>
+        <div><dt>Rondas por pregunta</dt><dd>≤ 8</dd></div>
+        <div><dt>Fragmento RAG (car.)</dt><dd>800 + 150</dd></div>
+        <div><dt>Embeddings (dim.)</dt><dd>768</dd></div>
+      </dl>
+
+      <div class="pf-grid sa-grid">
+        <article class="pf-card">
+          <p class="pf-vs">agente en el propio backend › harness externo</p>
+          <h3>Las tools nunca reciben la empresa</h3>
+          <p>El bucle corre dentro del backend de Sygna. La empresa, el usuario y los módulos contratados van en el contexto de la sesión, no como argumento: el modelo no puede pedir datos de otra empresa aunque quiera. El registro solo expone las tools de los módulos activos.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">tablas en el hilo › párrafos de texto</p>
+          <h3>Resultados como datos, no como prosa</h3>
+          <p>El backend emite eventos SSE <code>text · tool_start · tool_end · done</code>. Al terminar una tool, sus filas se pintan como tabla en el hilo con estados de color; el modelo solo resume. Así no inventa ni reformatea cifras.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">reglas antes del LLM › todo al modelo</p>
+          <h3>Validador de intención</h3>
+          <p>Saludos, agradecimientos, peticiones de agente y bajas se resuelven con reglas, tolerantes a erratas («agnte», «sopote»), sin llamar al LLM. Más rápido, gratis y sin respuestas raras a un «hola».</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">derivar a una persona › contestar siempre</p>
+          <h3>Saber cuándo parar</h3>
+          <p>La respuesta lleva un flag <code>handoff</code>. Si se activa, se ofrece hablar con soporte; se comprueba el horario y los festivos y se abre un chat en directo por Socket.IO con cola, asignación de agente y valoración final. En soporte, una respuesta inventada cuesta más que una espera.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">reindexado automático › a mano</p>
+          <h3>La ayuda nunca se queda vieja</h3>
+          <p>Los artículos de ayuda viven en el repositorio de Sygna. Un hook post-receive y un cron diario detectan cambios, trocean, generan embeddings en local y reindexan Qdrant.</p>
+        </article>
+        <article class="pf-card">
+          <p class="pf-vs">fragmentos pequeños + reranker › un vector por artículo</p>
+          <h3>Recuperar el paso concreto</h3>
+          <p>Un artículo mezcla varios procedimientos: se trocea en fragmentos de 800 caracteres con 150 de solape y un cross-encoder reordena los candidatos antes de llamar al LLM. Mejores respuestas con menos contexto.</p>
+        </article>
+      </div>
+
+      <div class="pf-stack">
+        <h3>Stack</h3>
+        <dl>
+          <dt>Interfaz</dt><dd>React 19, TypeScript, Tailwind CSS 4, i18next</dd>
+          <dt>Agente Sara</dt><dd>Node.js / Express, bucle de tool calling propio, streaming SSE, DeepSeek</dd>
+          <dt>RAG de ayuda</dt><dd>FastAPI, Qdrant, nomic-embed-text, reranker BAAI bge, DeepSeek u Ollama intercambiables</dd>
+          <dt>Soporte en directo</dt><dd>Socket.IO, cola y asignación de agentes, adjuntos, valoración</dd>
+          <dt>Infraestructura</dt><dd>Docker Compose en un droplet sin GPU, despliegue con git push</dd>
+        </dl>
+      </div>
+    </div></section>
+  </main>
+  <div id="pf-foot"></div>
+
+  <script src="../shared/projects.js"></script>
+  <script src="../shared/frame.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // ——— Utilidades ———
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CANCELLED = Symbol('cancelled');
+    let runId = 0;
+    const sleep = (ms, id) => new Promise((res, rej) => {
+      setTimeout(() => (id === runId ? res() : rej(CANCELLED)), reduceMotion ? 0 : ms);
+    });
+    const ignoreCancel = (e) => { if (e !== CANCELLED) throw e; };
+
+    const MARK = `<defs><linearGradient id="saG" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#7866F2"/><stop offset=".55" stop-color="#3D8BFD"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+      <path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="url(#saG)"/>
+      <circle cx="18.6" cy="18.4" r="2.6" fill="#7866F2"/>`;
+    document.querySelectorAll('.sa-mark').forEach((m) => { m.innerHTML = MARK; });
+    const markSvg = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><use href="#saMarkSym"/></svg>`;
+    // Símbolo reutilizable para los avatares del hilo.
+    const sym = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sym.setAttribute('width', '0'); sym.setAttribute('height', '0'); sym.style.position = 'absolute';
+    sym.innerHTML = `<symbol id="saMarkSym" viewBox="0 0 24 24">${MARK.replace('id="saG"', 'id="saG2"').replace('url(#saG)', 'url(#saG2)')}</symbol>`;
+    document.body.appendChild(sym);
+
+    // ——— Fechas relativas a hoy (Madrid) ———
+    const TZ = 'Europe/Madrid';
+    const today = new Date();
+    const addDays = (n) => new Date(today.getTime() + n * 864e5);
+    const fmtShort = (d) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: TZ }).format(d).replace('.', '');
+    const fmtLong = (d) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(d).replace('.', '');
+    const monthName = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: TZ }).format(today);
+    const euro = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
+
+    const USER = 'Elena';
+    const AGENT = { name: 'Lucía', initials: 'LM' };
+
+    // ——— Respuestas de Sara (datos inventados) ———
+    const SARA_INTENTS = [
+      {
+        key: 'fichajes', test: (t) => /fich/.test(t),
+        tool: 'list_time_controls', running: 'Consultando fichajes…', note: 'Consulté fichajes de hoy',
+        content: 'Hoy hay **3 personas sin fichar**. Dos de ellas fichaban con normalidad la semana pasada; puede que convenga avisarles.',
+        table: {
+          caption: `Sin fichar · ${fmtLong(today)}`,
+          columns: [['nombre', 'Empleado'], ['puesto', 'Puesto'], ['ultimo', 'Último fichaje'], ['hoy', 'Hoy']], statusKey: 'hoy',
+          rows: [
+            { nombre: 'Iker Soto', puesto: 'Taller', ultimo: `${fmtShort(addDays(-1))}, 17:58`, hoy: 'Sin fichar', tone: 'warn' },
+            { nombre: 'Nerea Campos', puesto: 'Administración', ultimo: `${fmtShort(addDays(-3))}, 15:02`, hoy: 'Sin fichar', tone: 'warn' },
+            { nombre: 'Álvaro Rey', puesto: 'Comercial', ultimo: 'Sin registro', hoy: 'Sin fichar', tone: 'warn' },
+          ],
+        },
+        suggestions: ['¿Quién está hoy de vacaciones?', 'Empleados activos', 'Ausencias abiertas'],
+      },
+      {
+        key: 'vacaciones', test: (t) => /vacacion|ausenc/.test(t),
+        tool: 'list_absences', running: 'Consultando ausencias…', note: 'Consulté ausencias en curso',
+        content: 'Hoy están **2 personas de vacaciones** y una con un permiso aprobado.',
+        table: {
+          caption: `Ausencias · ${fmtLong(today)}`,
+          columns: [['nombre', 'Empleado'], ['tipo', 'Tipo'], ['desde', 'Desde'], ['hasta', 'Hasta'], ['estado', 'Estado']], statusKey: 'estado',
+          rows: [
+            { nombre: 'Marta Vidal', tipo: 'Vacaciones', desde: fmtShort(addDays(-2)), hasta: fmtShort(addDays(5)), estado: 'Aprobada', tone: 'ok' },
+            { nombre: 'Pedro Lago', tipo: 'Vacaciones', desde: fmtShort(today), hasta: fmtShort(addDays(2)), estado: 'Aprobada', tone: 'ok' },
+            { nombre: 'Sofía Varela', tipo: 'Asuntos propios', desde: fmtShort(today), hasta: fmtShort(today), estado: 'Aprobada', tone: 'ok' },
+          ],
+        },
+        suggestions: ['¿Quién no ha fichado hoy?', 'Empleados activos'],
+      },
+      {
+        key: 'facturas', test: (t) => /factur|cobr/.test(t),
+        tool: 'get_sales_documents', running: 'Consultando facturas de venta…', note: 'Consulté facturas pendientes de cobro',
+        content: `Tienes **4 facturas pendientes de cobro** por un total de **${euro(9862.4)}**. Una ya está vencida.`,
+        table: {
+          caption: 'Facturas pendientes de cobro',
+          columns: [['numero', 'Nº'], ['nombre', 'Cliente'], ['vence', 'Vence'], ['importe', 'Importe'], ['estado', 'Estado']], statusKey: 'estado', num: ['importe'],
+          rows: [
+            { numero: 'F-2026-0412', nombre: 'Ferretería Lumen S.L.', vence: fmtShort(addDays(-6)), importe: euro(2420), estado: 'Vencida', tone: 'warn' },
+            { numero: 'F-2026-0431', nombre: 'Cafés Aurora', vence: fmtShort(addDays(4)), importe: euro(605.4), estado: 'Pendiente', tone: 'mute' },
+            { numero: 'F-2026-0438', nombre: 'Estudio Norte Arquitectura', vence: fmtShort(addDays(12)), importe: euro(4840), estado: 'Pendiente', tone: 'mute' },
+            { numero: 'F-2026-0440', nombre: 'Panadería O Forno', vence: fmtShort(addDays(25)), importe: euro(1997), estado: 'Pendiente', tone: 'mute' },
+          ],
+        },
+        suggestions: ['Busca el contacto con CIF B12345678', 'Ofertas de empleo abiertas'],
+      },
+      {
+        key: 'ofertas', test: (t) => /oferta|empleo|vacante|candidat/.test(t),
+        tool: 'list_job_offers', running: 'Consultando ofertas de empleo…', note: 'Consulté ofertas de empleo',
+        content: 'Hay **2 ofertas abiertas**. La de mecánico es la que más candidaturas ha recibido esta semana.',
+        table: {
+          caption: 'Ofertas de empleo abiertas',
+          columns: [['nombre', 'Puesto'], ['lugar', 'Ubicación'], ['cands', 'Candidaturas'], ['estado', 'Estado']], statusKey: 'estado', num: ['cands'],
+          rows: [
+            { nombre: 'Mecánico/a de vehículo industrial', lugar: 'Vigo', cands: '14', estado: 'Abierta', tone: 'ok' },
+            { nombre: 'Técnico/a de administración', lugar: 'Vigo · híbrido', cands: '6', estado: 'Abierta', tone: 'ok' },
+          ],
+        },
+        suggestions: ['Empleados activos', '¿Quién está hoy de vacaciones?'],
+      },
+      {
+        key: 'contacto', test: (t) => /\bcif\b|contacto|b12345678/.test(t),
+        tool: 'search_contacts', running: 'Buscando contactos…', note: 'Busqué contactos por CIF',
+        content: 'He encontrado **1 contacto** con ese CIF. Es proveedor y cliente a la vez.',
+        table: {
+          caption: 'Contactos · CIF B12345678',
+          columns: [['nombre', 'Nombre'], ['cif', 'CIF'], ['email', 'Email'], ['tipo', 'Tipo']], statusKey: 'tipo',
+          rows: [{ nombre: 'Distribuciones Alba S.L.', cif: 'B12345678', email: 'compras@alba.example', tipo: 'Proveedor · Cliente', tone: 'mute' }],
+        },
+        suggestions: ['Facturas pendientes de cobro'],
+      },
+      {
+        key: 'empleados', test: (t) => /emplead|plantilla|trabajador/.test(t),
+        tool: 'list_employees', running: 'Consultando empleados…', note: 'Consulté empleados activos',
+        content: 'La plantilla activa es de **12 personas**. Te enseño las cinco altas más recientes.',
+        table: {
+          caption: 'Empleados activos · 12', columns: [['nombre', 'Empleado'], ['dep', 'Departamento'], ['alta', 'Alta'], ['estado', 'Estado']], statusKey: 'estado',
+          rows: [
+            { nombre: 'Álvaro Rey', dep: 'Comercial', alta: fmtLong(addDays(-40)), estado: 'Activo', tone: 'ok' },
+            { nombre: 'Sofía Varela', dep: 'Taller', alta: fmtLong(addDays(-118)), estado: 'Activo', tone: 'ok' },
+            { nombre: 'Nerea Campos', dep: 'Administración', alta: fmtLong(addDays(-260)), estado: 'Activo', tone: 'ok' },
+            { nombre: 'Iker Soto', dep: 'Taller', alta: fmtLong(addDays(-410)), estado: 'Activo', tone: 'ok' },
+            { nombre: 'Marta Vidal', dep: 'Dirección', alta: fmtLong(addDays(-900)), estado: 'Activo', tone: 'ok' },
+          ],
+        },
+        suggestions: ['Nóminas de este mes', '¿Quién no ha fichado hoy?'],
+      },
+      {
+        key: 'nominas', test: (t) => /nomina/.test(t),
+        tool: 'list_payrolls', running: 'Consultando nóminas…', note: `Consulté nóminas de ${monthName}`,
+        content: `Las nóminas de ${monthName} están **generadas y pendientes de pago**. Te muestro las tres primeras.`,
+        table: {
+          caption: `Nóminas · ${monthName}`, columns: [['nombre', 'Empleado'], ['bruto', 'Bruto'], ['neto', 'Neto'], ['estado', 'Estado']], statusKey: 'estado', num: ['bruto', 'neto'],
+          rows: [
+            { nombre: 'Marta Vidal', bruto: euro(3150), neto: euro(2387.5), estado: 'Pendiente de pago', tone: 'mute' },
+            { nombre: 'Iker Soto', bruto: euro(1980), neto: euro(1622.1), estado: 'Pendiente de pago', tone: 'mute' },
+            { nombre: 'Nerea Campos', bruto: euro(2100), neto: euro(1701.9), estado: 'Pendiente de pago', tone: 'mute' },
+          ],
+        },
+        suggestions: ['Empleados activos'],
+      },
+    ];
+
+    // ——— Validador por reglas (port reducido de query_validator.py) ———
+    const AGENT_KEYWORDS = new Set(['agente', 'agnte', 'ajente', 'asistente', 'persona', 'persna', 'perona', 'humano', 'umano', 'operador', 'soporte', 'sopote', 'suporte', 'alguien', 'algien']);
+    const CONTACT_VERBS = new Set(['hablar', 'habalr', 'habla', 'hablr', 'contactar', 'contacta', 'llamar', 'llama', 'conectar', 'conecta', 'pasar', 'pasame', 'poner', 'ponerme', 'ponme', 'pon', 'transferir', 'transferirme']);
+    const AGENT_SOLO = new Set(['agente', 'agnte', 'ajente', 'soporte', 'sopote', 'suporte', 'operador', 'humano']);
+    const WANT = new Set(['puedo', 'peudo', 'puedes', 'quiero', 'qiero', 'necesito', 'nesesito', 'podrias']);
+    const GREETINGS = new Set(['hola', 'holaa', 'holaaa', 'hey', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'buen dia', 'que tal']);
+    const THANKS = new Set(['gracias', 'muchas gracias', 'ok gracias', 'vale gracias', 'perfecto gracias', 'genial gracias', 'mil gracias']);
+    const HELP = new Set(['ayuda', 'necesito ayuda', 'necesito soporte', 'me ayudas', 'puedes ayudarme', 'podrias ayudarme']);
+    const CANCEL_PHRASES = ['darme de baja', 'dar de baja', 'darse de baja', 'cancelar suscripcion', 'cancelar la suscripcion', 'cancelar mi suscripcion', 'baja la suscripcion', 'baja de la suscripcion', 'eliminar mi cuenta', 'borrar mi cuenta'];
+
+    const normalize = (q) => q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^\w\s?]/g, ' ').replace(/\s+/g, ' ').trim();
+
+    function classify(q) {
+      const n = normalize(q).replace(/\?/g, '').trim();
+      const words = new Set(n.split(' ').filter(Boolean));
+      const inter = (s) => [...words].some((w) => s.has(w));
+      const wantsHuman = AGENT_SOLO.has(n) || n === 'agente humano'
+        || ([...words].length > 0 && [...words].every((w) => AGENT_SOLO.has(w)))
+        || (inter(AGENT_KEYWORDS) && (inter(CONTACT_VERBS) || inter(WANT)));
+      if (wantsHuman) return { intent: 'human_agent' };
+      const employeeCtx = /emplead|trabajador/.test(n);
+      if (!employeeCtx && (CANCEL_PHRASES.some((p) => n.includes(p)) || (/\bbaja\b/.test(n) && /suscri|cuenta|servicio|plan|app/.test(n)))) return { intent: 'cancellation' };
+      if (GREETINGS.has(n) || /^hola+a?$/.test(n)) return { intent: 'greeting' };
+      if (THANKS.has(n)) return { intent: 'thanks' };
+      if (HELP.has(n)) return { intent: 'help' };
+      const sara = SARA_INTENTS.find((i) => i.test(n));
+      if (sara) return { intent: 'sara', data: sara };
+      const letters = n.replace(/[^a-z]/g, '');
+      if (letters.length < 3 || !/[aeiou]/.test(letters) || /(.)\1{3,}/.test(letters) || /[bcdfghjklmnpqrstvwxz]{5,}/.test(letters)) return { intent: 'gibberish' };
+      return { intent: 'unknown' };
+    }
+
+    const CANNED = {
+      greeting: 'Hola, soy Sara, el agente de Sygna. ¿En qué puedo ayudarte?',
+      thanks: 'De nada. ¿Hay algo más en lo que pueda ayudarte?',
+      help: 'Claro, dime qué necesitas saber de tu empresa y lo consulto.',
+      gibberish: 'No he podido entender tu mensaje. ¿Podrías reformular tu pregunta?',
+      human_agent: 'Por supuesto, te conecto con un agente ahora mismo.',
+      cancellation: 'Para cancelar tu suscripción o darte de baja, nuestro equipo debe gestionarlo contigo. Te conecto con un agente ahora mismo.',
+      unknown: 'Eso no puedo resolverlo con las herramientas que tengo. Lo mejor es que lo vea una persona del equipo de soporte: te conecto con un agente ahora mismo.',
+    };
+    const HANDOFF_INTENTS = new Set(['human_agent', 'cancellation', 'unknown']);
+    const QUICK = ['Facturas pendientes de cobro', 'Ofertas de empleo abiertas', 'Busca el contacto con CIF B12345678', '¿Quién no ha fichado hoy?', '¿Quién está hoy de vacaciones?'];
+    const OUT_OF_SCOPE = ['Quiero darme de baja', 'Quiero hablar con una persona'];
+
+    // Guion del agente humano según el motivo de la derivación.
+    const AGENT_SCRIPTS = {
+      cancellation: [
+        `Hola, ${USER}. Soy ${AGENT.name}, del equipo de soporte. Veo que quieres darte de baja: ¿me cuentas el motivo? Así reviso si podemos ayudarte antes de tramitarla.`,
+        'Entendido. Te tramito la baja con fecha de fin de mes y te llegará la confirmación por correo. Tus datos se pueden exportar hasta entonces desde Configuración.',
+      ],
+      default: [
+        `Hola, ${USER}. Soy ${AGENT.name}, del equipo de soporte. Cuéntame qué necesitas y lo vemos juntas.`,
+        'Hecho, ya lo tienes resuelto. Si vuelve a pasar, escríbeme por aquí y lo retomamos.',
+      ],
+    };
+
+    // ——— Estado ———
+    const thread = $('#sa-thread');
+    const scroller = $('#sa-scroll');
+    const shell = $('#sa-shell');
+    const input = $('#sa-input');
+    const send = $('#sa-send');
+    let busy = false;
+    let mode = 'sara';          // 'sara' | 'support' | 'closed'
+    let support = null;         // { script, step }
+
+    const scrollDown = () => { scroller.scrollTop = scroller.scrollHeight; };
+    const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    const updateSend = () => { send.disabled = busy || !input.value.trim(); };
+    function setBusy(v) {
+      busy = v;
+      input.disabled = v;
+      thread.querySelectorAll('.sa-chip, .sa-tour').forEach((b) => { b.disabled = v; });
+      updateSend();
+    }
+    function el(html) {
+      const t = document.createElement('template');
+      t.innerHTML = html.trim();
+      const node = t.content.firstElementChild;
+      thread.appendChild(node);
+      scrollDown();
+      return node;
+    }
+    const chipsHtml = (list, cls = '') => list.map((p) => `<button type="button" class="sa-chip ${cls}" data-prompt="${esc(p)}">${esc(p)}</button>`).join('');
+
+    function renderEmpty() {
+      thread.innerHTML = '';
+      el(`<div class="sa-empty">
+          <p class="sa-hello">Hola, ${esc(USER)}</p>
+          <h2>Soy Sara. Pregunta por tu empresa.</h2>
+          <p class="sa-label">Consultas frecuentes</p>
+          <div class="sa-chips">${chipsHtml(QUICK)}</div>
+          <p class="sa-label">Fuera de su alcance → soporte humano</p>
+          <div class="sa-chips">${chipsHtml(OUT_OF_SCOPE, 'is-out')}</div>
+          <button type="button" class="sa-tour" id="sa-tour">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg>
+            Ver recorrido guiado
+          </button>
+        </div>`);
+      scroller.scrollTop = 0;
+    }
+
+    function addUser(text) {
+      el(`<div class="sa-row is-user"><div class="sa-col"><p class="sa-who">${esc(USER)}</p>
+          <div class="sa-bubble-user">${esc(text)}</div></div>
+          <div class="sa-avatar is-user" aria-hidden="true">${esc(USER[0])}</div></div>`);
+    }
+
+    function tableHtml(t) {
+      const num = new Set(t.num || []);
+      const label = (k) => t.columns.find(([key]) => key === k)[1];
+      const head = t.columns.map(([, label]) => `<th>${esc(label)}</th>`).join('');
+      const body = t.rows.map((r) => `<tr>${t.columns.map(([k]) => {
+        const v = esc(r[k]);
+        if (k === t.statusKey) return `<td class="is-status"><span class="sa-tone ${r.tone}">${v}</span></td>`;
+        if (k === 'nombre') return `<td class="is-name">${v}</td>`;
+        return `<td class="is-meta${num.has(k) ? ' is-num' : ''}" data-label="${esc(label(k))}">${v}</td>`;
+      }).join('')}</tr>`).join('');
+      return `<div class="sa-table"><div class="sa-table-cap"><b>${esc(t.caption)}</b><span>${t.rows.length} ${t.rows.length === 1 ? 'resultado' : 'resultados'}</span></div>
+        <div class="sa-table-x"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+    }
+
+    async function stream(node, text, id) {
+      const words = text.split(/(\s+)/);
+      let acc = '';
+      node.classList.add('sa-caret');
+      for (let i = 0; i < words.length; i += 2) {
+        acc += words[i] + (words[i + 1] || '');
+        node.innerHTML = md(acc);
+        if (i % 6 === 0) scrollDown();
+        await sleep(28, id);
+      }
+      node.classList.remove('sa-caret');
+      node.innerHTML = md(text);
+      scrollDown();
+    }
+
+    // Respuesta de Sara: nota de tool (si hay) → texto en streaming → tabla → sugerencias / botones.
+    async function saraReply({ content, tool, running, note, table, suggestions, handoff, reason }, id) {
+      const row = el(`<div class="sa-row"><div class="sa-avatar is-sara" aria-hidden="true">${markSvg(18)}</div>
+          <div class="sa-col${table ? ' is-wide' : ''}"></div></div>`);
+      const col = row.querySelector('.sa-col');
+      let noteEl = null;
+      if (tool) {
+        noteEl = document.createElement('p');
+        noteEl.className = 'sa-note';
+        noteEl.innerHTML = `<span class="sa-spin" aria-hidden="true"></span>Ejecutando <code>${esc(tool)}</code>`;
+        col.appendChild(noteEl);
+      }
+      const bubble = document.createElement('div');
+      bubble.className = 'sa-bubble';
+      bubble.innerHTML = `<span class="sa-running">${tool ? esc(running) : 'Escribiendo...'} <span class="sa-dots"><i></i><i></i><i></i></span></span>`;
+      col.appendChild(bubble);
+      scrollDown();
+      await sleep(tool ? 1300 : 650, id);
+      if (noteEl) noteEl.innerHTML = `<span class="sa-check" aria-hidden="true">✓</span>${esc(note)}`;
+      const p = document.createElement('p');
+      bubble.innerHTML = '';
+      bubble.appendChild(p);
+      await stream(p, content, id);
+      if (table) {
+        await sleep(150, id);
+        bubble.insertAdjacentHTML('beforeend', tableHtml(table));
+        scrollDown();
+      }
+      if (handoff) {
+        await sleep(200, id);
+        bubble.insertAdjacentHTML('beforeend', `<div class="sa-handoff" data-reason="${esc(reason)}">
+            <button type="button" class="sa-btn-yes" data-handoff="yes">Sí, hablar con un agente</button>
+            <button type="button" class="sa-btn-no" data-handoff="no">No, seguir aquí</button></div>`);
+        scrollDown();
+      }
+      if (suggestions && suggestions.length) {
+        await sleep(150, id);
+        col.insertAdjacentHTML('beforeend', `<div class="sa-suggest">${chipsHtml(suggestions)}</div>`);
+        scrollDown();
+      }
+      return row;
+    }
+
+    async function agentSays(text, id) {
+      const row = el(`<div class="sa-row"><div class="sa-avatar is-agent" aria-hidden="true">${esc(AGENT.initials)}</div>
+          <div class="sa-col"><p class="sa-who">${esc(AGENT.name)} · Soporte</p>
+          <div class="sa-bubble is-agent"><span class="sa-running">Escribiendo... <span class="sa-dots"><i></i><i></i><i></i></span></span></div></div></div>`);
+      const bubble = row.querySelector('.sa-bubble');
+      await sleep(1500, id);
+      bubble.innerHTML = '';
+      const p = document.createElement('p');
+      bubble.appendChild(p);
+      await stream(p, text, id);
+      return row;
+    }
+
+    // ——— Flujo principal ———
+    async function ask(text, id) {
+      const empty = thread.querySelector('.sa-empty');
+      if (empty) empty.remove();
+      addUser(text);
+      if (mode === 'support') return supportTurn(id);
+      const { intent, data } = classify(text);
+      if (intent === 'sara') return saraReply(data, id);
+      return saraReply({ content: CANNED[intent], handoff: HANDOFF_INTENTS.has(intent), reason: intent === 'cancellation' ? 'cancellation' : 'default' }, id);
+    }
+
+    // En producción se comprueba L–V 9:00–18:00 (Madrid) y festivos; la demo atiende siempre salvo que se simule lo contrario.
+    const supportOpen = () => !$('#sa-offhours').checked;
+
+    async function handoffYes(reason, id) {
+      const check = el(`<div class="sa-divider"><span><span class="sa-spin" aria-hidden="true"></span>Comprobando horario de soporte…</span></div>`);
+      await sleep(900, id);
+      check.remove();
+      if (!supportOpen()) {
+        await saraReply({ content: 'No hay teleoperadores disponibles en este momento. El horario de atención es de lunes a viernes de 9:00 a 18:00.', suggestions: ['¿Quién no ha fichado hoy?'] }, id);
+        thread.lastElementChild.querySelector('.sa-bubble').classList.add('is-system');
+        return;
+      }
+      mode = 'support';
+      shell.classList.add('is-support');
+      $('#sa-status').textContent = 'Conectando con soporte…';
+      input.placeholder = 'Escribe tu mensaje...';
+      el(`<div class="sa-divider is-support"><span>Conectando con un agente... <span class="sa-dots is-support"><i></i><i></i><i></i></span></span></div>`);
+      const q = el(`<div class="sa-queue"><div class="sa-queue-top"><span>Cola de espera</span><b>1.º en la cola</b></div>
+          <p>Nuevo chat - esperando respuesta</p><div class="sa-bar"><i></i></div></div>`);
+      await sleep(2200, id);
+      q.classList.add('is-done');
+      q.querySelector('b').textContent = 'Asignado';
+      q.querySelector('p').textContent = `${AGENT.name} ha aceptado tu chat`;
+      el(`<div class="sa-divider is-support"><span>${esc(AGENT.name)} se ha unido a la conversación</span></div>`);
+      $('#sa-status').textContent = `Soporte en directo · ${AGENT.name}`;
+      support = { script: AGENT_SCRIPTS[reason] || AGENT_SCRIPTS.default, step: 0 };
+      await agentSays(support.script[0], id);
+      support.step = 1;
+    }
+
+    async function supportTurn(id) {
+      if (support.step < support.script.length) {
+        await agentSays(support.script[support.step], id);
+        support.step += 1;
+        return;
+      }
+      await sleep(600, id);
+      el(`<div class="sa-divider is-support"><span>Conversación resuelta</span></div>`);
+      const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8L12 3.2Z"/></svg>';
+      el(`<div class="sa-row"><div class="sa-avatar is-agent" aria-hidden="true">${esc(AGENT.initials)}</div>
+          <div class="sa-col"><p class="sa-who">${esc(AGENT.name)} · Soporte</p>
+          <div class="sa-bubble is-agent"><p>¿Quieres valorar el servicio?</p>
+          <div class="sa-rating" role="group" aria-label="Valoración">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="sa-star" data-star="${n}" aria-label="${n} de 5">${STAR}</button>`).join('')}</div>
+          </div></div></div>`);
+      mode = 'closed';
+      input.placeholder = 'Conversación cerrada';
+      $('#sa-status').textContent = 'Conversación resuelta';
+    }
+
+    function rate(n) {
+      const group = thread.querySelector('.sa-rating:not(.is-rated)');
+      if (!group) return;
+      group.classList.add('is-rated');
+      group.querySelectorAll('.sa-star').forEach((s) => { s.classList.toggle('is-on', +s.dataset.star <= n); s.disabled = true; });
+      group.insertAdjacentHTML('afterend', '<p class="sa-thanks">Gracias por tu valoración</p>');
+      scrollDown();
+    }
+
+    // Ejecuta una acción con bloqueo y cancelación por reinicio.
+    async function run(fn) {
+      if (busy) return;
+      const id = runId;
+      setBusy(true);
+      try { await fn(id); } catch (e) { ignoreCancel(e); return; }
+      if (id === runId) setBusy(mode === 'closed');
+      if (mode === 'closed') { input.disabled = true; send.disabled = true; }
+    }
+
+    async function tour(id) {
+      const typeAndAsk = async (text) => {
+        input.disabled = false;
+        input.value = '';
+        for (const ch of text) { input.value += ch; await sleep(32, id); }
+        await sleep(250, id);
+        input.value = '';
+        input.disabled = true;
+        await ask(text, id);
+        await sleep(1400, id);
+      };
+      await typeAndAsk('¿Quién no ha fichado hoy?');
+      await typeAndAsk('Quiero darme de baja');
+      const yes = [...thread.querySelectorAll('[data-handoff="yes"]')].pop();
+      yes.classList.add('is-chosen');
+      yes.parentElement.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      await sleep(500, id);
+      await handoffYes('cancellation', id);
+      if (mode !== 'support') return;
+      await sleep(1200, id);
+      await typeAndAsk('Cerramos el taller a final de mes.');
+      await typeAndAsk('Perfecto, nada más. Gracias');
+      await sleep(600, id);
+      rate(5);
+    }
+
+    // ——— Eventos ———
+    thread.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-prompt]');
+      if (chip && !chip.disabled) return run((id) => ask(chip.dataset.prompt, id));
+      if (e.target.closest('#sa-tour')) return run(tour);
+      const hb = e.target.closest('[data-handoff]');
+      if (hb && !hb.disabled && !busy) {
+        const box = hb.parentElement;
+        hb.classList.add('is-chosen');
+        box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        if (hb.dataset.handoff === 'yes') return run((id) => handoffYes(box.dataset.reason, id));
+        return run((id) => saraReply({ content: '¿Puedo ayudarte en algo más?', suggestions: QUICK.slice(3) }, id));
+      }
+      const star = e.target.closest('[data-star]');
+      if (star && !star.disabled) rate(+star.dataset.star);
+    });
+
+    $('#sa-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text || busy || mode === 'closed') return;
+      input.value = '';
+      input.style.height = '';
+      run((id) => ask(text, id));
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#sa-form').requestSubmit(); }
+    });
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+      updateSend();
+    });
+
+    function reset() {
+      runId += 1;
+      busy = false;
+      mode = 'sara';
+      support = null;
+      shell.classList.remove('is-support');
+      $('#sa-status').textContent = 'Agente de Sygna listo';
+      input.value = '';
+      input.style.height = '';
+      input.disabled = false;
+      input.placeholder = 'Escribe tu pregunta...';
+      renderEmpty();
+      updateSend();
+    }
+    $('#sa-new').addEventListener('click', reset);
+    window.demoReset = reset;
+    reset();
+  })();
+  </script>
+</body>
+</html>

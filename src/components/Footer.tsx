@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 const SOCIAL_LINKS = [
@@ -6,8 +7,52 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const videoSrc =
+      "https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8";
+
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = videoSrc;
+      return;
+    }
+
+    let cancelled = false;
+    let hlsInstance: import("hls.js").default | null = null;
+
+    void import("hls.js").then(({ default: Hls }) => {
+      if (cancelled || !videoRef.current || !Hls.isSupported()) return;
+
+      hlsInstance = new Hls();
+      hlsInstance.loadSource(videoSrc);
+      hlsInstance.attachMedia(videoRef.current);
+    });
+
+    return () => {
+      cancelled = true;
+      hlsInstance?.destroy();
+    };
+  }, []);
+
   return (
     <footer id="contact" className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-x-clip">
+      <div className="absolute inset-0 z-0 gpu-media overflow-hidden pointer-events-none">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="gpu-layer footer-video-grade absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
+        />
+        <div className="absolute inset-0 bg-black/70" />
+        <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-bg to-transparent" />
+      </div>
+
       <div className="relative z-10 flex flex-col items-center max-w-[1400px] mx-auto">
         <div className="editorial-divider w-[calc(100%-3rem)] mb-16 md:mb-20 mx-6" />
 

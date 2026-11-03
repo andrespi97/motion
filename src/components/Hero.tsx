@@ -73,6 +73,12 @@ export default function Hero() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/40 to-bg" />
         <div className="absolute inset-0 bg-gradient-to-r from-bg/80 via-transparent to-bg/80" />
+        <div
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] opacity-[0.12] pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse, hsl(var(--accent)) 0%, transparent 60%)",
+          }}
+        />
       </div>
 
       <div className={`relative z-10 h-full grid-rows-4 ${HERO_GRID_CLASS}`}>

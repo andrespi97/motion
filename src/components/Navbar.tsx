@@ -13,6 +13,7 @@ import { HERO_GRID_CLASS } from "../utils/heroLayout";
 const NAV_ITEMS: { label: string; section: NavSectionId }[] = [
   { label: "Inicio", section: "home" },
   { label: "Proyectos", section: "work" },
+  { label: "Arquitectura", section: "architecture" },
   { label: "Artículos", section: "articles" },
 ];
 
@@ -104,7 +105,16 @@ export default function Navbar() {
                   transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                 />
               )}
-              <span className="relative z-10">{label}</span>
+              <span className="relative z-10">
+                {label === "Arquitectura" ? (
+                  <>
+                    <span className="sm:hidden">Mapa</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </>
+                ) : (
+                  label
+                )}
+              </span>
             </button>
           ))}
         </div>

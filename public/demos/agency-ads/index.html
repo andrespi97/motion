@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agency Ads · Andrés Piñeiro</title>
+  <meta name="description" content="Demo interactiva de Agency Ads: agentes que revisan cuentas de Google y Meta Ads y proponen cambios que una persona aprueba.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;450;500;600&family=Geist+Mono:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/frame.css">
+  <style>
+    /* ───────── Agency Ads · "The Daylight Blueprint" (tokens de DESIGN.md) ───────── */
+    #stage {
+      --iris: #3161df; --cobalt: #3e79ea; --midnight: #2c65d3;
+      --h-from: #5897f7; --h-to: #3872e6; --aurora: #0059ff; --aurora-v: #8176ff;
+      --mint: #89ecb0; --ink: #272c30; --iron: #526068; --graphite: #60737a;
+      --slate-mist: #7b8e95; --dove: #a6b4ba; --pale: #e3e8ea; --smoke: #d4d5d6;
+      --lav: #f0f5fe; --white: #fff; --ok: #1f7a4d; --caution: #8a5a12; --reject: #b42318;
+      --r: 6px;
+      --sh-card: rgba(39,44,48,.05) 0 1px 2px, rgba(39,44,48,.1) 0 4px 10px -4px, rgba(39,44,48,.2) 0 14px 28px -14px;
+      --sh-mock: rgba(63,70,75,.1) 0 21px 44px -32px, rgba(39,44,48,.2) 0 26px 30px -23px, rgba(39,44,48,.05) 0 14px 40px 0, rgba(39,44,48,.08) 0 0 0 1px, rgba(39,44,48,.12) 0 4px 8px 0;
+      --sh-btn: rgba(255,255,255,.25) 0 1px 0 0 inset, rgba(26,41,61,.15) 0 1px 3px 0, rgba(26,41,61,.11) 0 7px 11px -5px, rgba(26,41,61,.08) 0 0 0 1px;
+      --sh-warm: rgba(120,98,53,.05) 0 1px 1px -.5px, rgba(120,98,53,.06) 0 3px 6px -1.5px, rgba(120,98,53,.05) 0 8px 12px -4px;
+      --mono: 'Geist Mono', ui-monospace, monospace;
+      container-type: inline-size;
+      background: var(--white);
+      color-scheme: light;
+    }
+    #stage .aa {
+      position: relative; display: flex; height: 760px; overflow: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 450;
+      line-height: 1.43; letter-spacing: .14px; color: var(--ink); background: var(--white);
+      font-feature-settings: 'cv11', 'ss01';
+    }
+    #stage button { font: inherit; color: inherit; letter-spacing: inherit; }
+    #stage svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #stage .mono { font-family: var(--mono); }
+    #stage .eyebrow { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--graphite); }
+    #stage :focus-visible { outline: 2px solid var(--iris); outline-offset: 1px; }
+
+    /* Sidebar */
+    #stage .aa-side {
+      width: 16rem; flex: none; display: flex; flex-direction: column; background: var(--white);
+      border-right: 1px solid var(--pale); padding: 16px 12px; z-index: 30;
+    }
+    #stage .aa-lockup { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; font-weight: 600; font-size: 15px; letter-spacing: -.015em; }
+    #stage .aa-lockup svg { width: 26px; height: 26px; }
+    #stage .aa-nav { display: flex; flex-direction: column; gap: 2px; }
+    #stage .aa-nav button, #stage .aa-sub button {
+      all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 7px 10px; border-radius: var(--r); cursor: pointer; font-size: 14px; color: var(--ink); transition: background .15s;
+    }
+    #stage .aa-nav button svg { color: var(--slate-mist); }
+    #stage .aa-nav button:hover, #stage .aa-sub button:hover { background: rgba(227,232,234,.55); }
+    #stage .aa-nav button[aria-current="page"] { background: var(--pale); font-weight: 500; }
+    #stage .aa-nav button[aria-current="page"] svg { color: var(--iris); }
+    #stage .aa-nav button:focus-visible, #stage .aa-sub button:focus-visible { outline: 2px solid var(--iris); outline-offset: -2px; }
+    #stage .aa-badge {
+      margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--cobalt); color: #fff;
+      font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+    }
+    #stage .aa-badge[hidden] { display: none; }
+    #stage .aa-badge.pulse { animation: aa-pulse .9s ease-out; }
+    @keyframes aa-pulse { 0% { box-shadow: 0 0 0 0 rgba(62,121,234,.55); transform: scale(1.12); } 100% { box-shadow: 0 0 0 8px rgba(62,121,234,0); transform: scale(1); } }
+    #stage .aa-sub { margin: 2px 0 4px 26px; padding-left: 8px; border-left: 1px solid var(--pale); display: flex; flex-direction: column; }
+    #stage .aa-sub button { font-size: 13px; padding: 5px 8px; color: var(--iron); }
+    #stage .aa-sub button[aria-current="page"] { color: var(--ink); background: var(--pale); font-weight: 500; }
+    #stage .aa-user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px 2px; border-top: 1px solid var(--pale); }
+    #stage .aa-avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--lav); color: var(--iris); display: grid; place-items: center; font-weight: 600; font-size: 12px; flex: none; }
+    #stage .aa-user div { min-width: 0; }
+    #stage .aa-user strong { display: block; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stage .aa-user span { font-size: 12px; color: var(--graphite); }
+
+    /* Lienzo principal: blancos con dos blooms suaves + grano */
+    #stage .aa-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background:
+      radial-gradient(60% 50% at 0% 0%, rgba(240,245,254,.95), transparent 70%),
+      radial-gradient(50% 40% at 100% 100%, rgba(129,118,255,.07), transparent 70%), var(--white); }
+    #stage .aa-main::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    #stage .aa-mtop { display: none; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--pale); background: var(--white); position: relative; z-index: 2; }
+    #stage .aa-mtop .aa-lockup { padding: 0; font-size: 14px; }
+    #stage .aa-mtop .aa-lockup svg { width: 22px; height: 22px; }
+    #stage .aa-icon-btn { all: unset; box-sizing: border-box; width: 34px; height: 34px; border-radius: var(--r); display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+    #stage .aa-icon-btn:hover { background: var(--pale); }
+    #stage .aa-icon-btn:focus-visible { outline: 2px solid var(--iris); }
+    #stage .aa-scrim { display: none; }
+    #stage .aa-view { position: relative; z-index: 1; flex: 1; overflow-y: auto; padding: 28px 32px 40px; scrollbar-width: thin; container: view / inline-size; }
+    #stage .aa-view[hidden] { display: none; }
+    #stage .aa-ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+    #stage .aa-ph h2 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.03em; }
+    #stage .aa-ph p { margin: 2px 0 0; color: var(--graphite); }
+
+    /* Piezas comunes */
+    #stage .card { background: var(--white); border: 1px solid var(--pale); border-radius: var(--r); box-shadow: var(--sh-card); }
+    #stage .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r); padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--dove); background: var(--white); color: var(--ink); transition: background .15s, border-color .15s, opacity .15s; white-space: nowrap; }
+    #stage .btn:hover { background: rgba(227,232,234,.6); }
+    #stage .btn-primary { background: var(--cobalt); border-color: transparent; color: #fff; box-shadow: var(--sh-btn); }
+    #stage .btn-primary:hover { background: var(--midnight); }
+    #stage .btn-ghost { border-color: transparent; background: transparent; }
+    #stage .btn[disabled] { opacity: .55; cursor: default; }
+    #stage .pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500; letter-spacing: .04em; white-space: nowrap; line-height: 1.5; }
+    #stage .pill-neutral { background: var(--pale); color: var(--graphite); }
+    #stage .pill-ok { background: var(--mint); color: var(--ink); }
+    #stage .pill-caution { background: rgba(138,90,18,.1); color: var(--caution); border: 1px solid rgba(138,90,18,.25); }
+    #stage .pill-reject { background: rgba(180,35,24,.08); color: var(--reject); border: 1px solid rgba(180,35,24,.22); }
+    #stage .pill-blue { background: var(--lav); color: var(--iris); }
+    #stage .plat { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--iron); font-weight: 500; white-space: nowrap; }
+    #stage .plat i { width: 14px; height: 14px; border-radius: 4px; display: inline-grid; place-items: center; font-style: normal; font-size: 9px; font-weight: 700; color: #fff; }
+    #stage .plat-g i { background: var(--iris); }
+    #stage .plat-m i { background: var(--ink); }
+    #stage .num { font-variant-numeric: tabular-nums; }
+
+    /* Panel */
+    #stage .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    #stage .kpi { padding: 14px 16px; }
+    #stage .kpi .eyebrow { display: block; margin-bottom: 6px; }
+    #stage .kpi strong { font-size: 24px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    #stage .kpi small { margin-left: 6px; color: var(--graphite); font-size: 12px; }
+    #stage table.tbl { width: 100%; border-collapse: collapse; }
+    #stage .tbl th { text-align: left; font-size: 12px; font-weight: 500; color: var(--graphite); padding: 10px 14px; border-bottom: 1px solid var(--pale); white-space: nowrap; }
+    #stage .tbl td { padding: 12px 14px; border-bottom: 1px solid var(--pale); vertical-align: middle; }
+    #stage .tbl tr:last-child td { border-bottom: 0; }
+    #stage .cl-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    #stage .cl-links { margin-top: 3px; font-size: 12px; color: var(--graphite); white-space: nowrap; }
+    #stage .cl-links a { color: var(--iris); text-decoration: none; cursor: pointer; }
+    #stage .cl-links a:hover { text-decoration: underline; }
+    #stage .spend { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    #stage .spark { width: 56px; height: 24px; }
+    #stage .plat-mini { display: flex; flex-direction: column; gap: 4px; }
+    #stage .plat-mini > div { display: grid; grid-template-columns: 62px repeat(3, minmax(52px, auto)); align-items: center; gap: 10px; font-size: 11px; color: var(--graphite); }
+    #stage .plat-mini span.m { display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
+    #stage .plat-mini b { font-weight: 500; color: var(--ink); font-size: 12px; }
+    #stage .pend-chip { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--lav); color: var(--iris); font-size: 12px; font-weight: 500; white-space: nowrap; }
+    #stage .pend-chip:hover { background: #e4ecfd; }
+    #stage .pend-none { font-size: 12px; color: var(--slate-mist); }
+    #stage .tbl-wrap { overflow-x: auto; }
+
+    /* Aprobaciones */
+    #stage .tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--pale); border-radius: var(--r); }
+    #stage .tabs button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 4px; font-size: 13px; color: var(--iron); }
+    #stage .tabs button[aria-selected="true"] { background: var(--white); color: var(--ink); font-weight: 500; box-shadow: rgba(39,44,48,.1) 0 0 0 1px; }
+    #stage .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 12px; }
+    #stage .filters select { font: inherit; font-size: 12px; color: var(--ink); background: var(--white); border: 1px solid var(--dove); border-radius: var(--r); padding: 6px 28px 6px 10px; appearance: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8e95' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+    #stage .filters select:focus { outline: none; border-color: var(--iris); }
+    #stage .q-head, #stage .q-row { display: grid; grid-template-columns: minmax(0, 1.3fr) 52px minmax(0, 2fr) 92px 268px; align-items: center; gap: 12px; }
+    #stage .q-head .h-cli, #stage .q-row > .cli { display: none; }
+    #stage .q-row .act .cli-sub { display: block; color: var(--iron); }
+    #stage .q-head { padding: 0 12px 6px; font-size: 12px; color: var(--graphite); font-weight: 500; }
+    #stage .q-list { display: flex; flex-direction: column; gap: 8px; }
+    #stage .q-card { position: relative; background: var(--white); border: 1px solid var(--pale); border-radius: var(--r); box-shadow: var(--sh-card); transition: box-shadow .15s, border-color .15s, opacity .25s, transform .25s; }
+    #stage .q-card:hover { box-shadow: var(--sh-mock); }
+    #stage .q-card.p1 { border-color: rgba(180,35,24,.5); }
+    #stage .q-card.p2 { border-color: rgba(138,90,18,.4); }
+    #stage .q-card.sel { border-color: var(--iris); }
+    #stage .q-card.sel .q-row { background: color-mix(in srgb, var(--iris) 7%, #fff); }
+    #stage .q-card.leaving { opacity: 0; transform: translateX(16px); }
+    #stage .q-card.entering { animation: aa-in .45s ease-out; }
+    @keyframes aa-in { from { opacity: 0; transform: translateY(-6px); background: var(--lav); } }
+    #stage .q-hit { all: unset; position: absolute; inset: 0; cursor: pointer; border-radius: var(--r); }
+    #stage .q-hit:focus-visible { outline: 2px solid var(--iris); outline-offset: -2px; }
+    #stage .q-row { position: relative; padding: 9px 12px; pointer-events: none; border-radius: var(--r); }
+    #stage .q-row .act { font-weight: 500; min-width: 0; }
+    #stage .q-row .act small { display: block; font-weight: 450; font-size: 11px; color: var(--graphite); margin-top: 1px; }
+    #stage .q-row .cli { font-size: 12px; color: var(--iron); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stage .q-row .what { min-width: 0; font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+    #stage .q-row .when { font-size: 11px; color: var(--graphite); font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
+    #stage .q-row .when em { display: block; font-style: normal; color: var(--caution); }
+    #stage .q-row .when em.hot { color: var(--reject); }
+    #stage .q-actions { display: flex; justify-content: flex-end; gap: 6px; pointer-events: auto; position: relative; }
+    #stage .prio { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 20px; border-radius: 999px; font-family: var(--mono); font-size: 11px; font-weight: 500; }
+    #stage .prio-P1 { background: rgba(180,35,24,.1); color: var(--reject); }
+    #stage .prio-P2 { background: rgba(138,90,18,.12); color: var(--caution); }
+    #stage .prio-P3 { background: var(--lav); color: var(--iris); }
+    #stage .prio-P4 { background: var(--pale); color: var(--graphite); }
+    #stage .q-reject { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--pale); position: relative; flex-wrap: wrap; }
+    #stage .q-reject input, #stage .d-reject input { flex: 1; min-width: 160px; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--dove); border-radius: var(--r); color: var(--ink); }
+    #stage .q-reject input:focus, #stage .d-reject input:focus { outline: none; border-color: var(--iris); }
+    #stage .q-status { padding: 8px 12px; border-top: 1px solid var(--pale); font-size: 12px; color: var(--iron); display: flex; align-items: center; gap: 8px; position: relative; }
+    #stage .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 180px; background: #fff; border: 1px solid var(--pale); border-radius: var(--r); box-shadow: var(--sh-mock); padding: 4px; }
+    #stage .menu button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 7px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    #stage .menu button:hover, #stage .menu button:focus-visible { background: var(--pale); }
+    #stage .menu small { display: block; color: var(--graphite); font-size: 11px; }
+    #stage .q-group { margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    #stage .q-group:first-child { margin-top: 0; }
+    #stage .q-group span { font-weight: 450; color: var(--graphite); font-size: 12px; }
+    #stage .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--iron); cursor: pointer; margin-left: auto; user-select: none; }
+    #stage .toggle input { appearance: none; width: 28px; height: 16px; border-radius: 999px; background: var(--smoke); position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+    #stage .toggle input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+    #stage .toggle input:checked { background: var(--cobalt); }
+    #stage .toggle input:checked::after { transform: translateX(12px); }
+
+    /* Estado vacío (aurora completa: solo aquí) */
+    #stage .empty { position: relative; overflow: hidden; text-align: center; padding: 56px 24px; border-radius: var(--r); border: 1px solid var(--pale);
+      background: radial-gradient(70% 90% at 57.77% 0%, rgba(0,89,255,.16), rgba(129,118,255,.12) 36.5%, transparent 73%), linear-gradient(var(--lav), #fff); }
+    #stage .empty .roundel { width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 999px; background: #fff; color: var(--iris); display: grid; place-items: center;
+      box-shadow: rgb(255,255,255) 0 0 0 2px, rgba(39,44,48,.13) 0 1px 2px 2px; }
+    #stage .empty h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+    #stage .empty p { margin: 0 auto; max-width: 380px; color: var(--graphite); }
+    #stage .empty .btn { margin-top: 16px; }
+
+    /* Historial */
+    #stage .hist-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--pale); font-size: 13px; }
+    #stage .hist-row:last-child { border-bottom: 0; }
+    #stage .hist-row small { display: block; color: var(--graphite); font-size: 12px; }
+
+    /* Drawer de detalle */
+    #stage .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 40; background: #fff; border-left: 1px solid var(--pale);
+      box-shadow: -24px 0 48px -24px rgba(39,44,48,.25); display: flex; flex-direction: column; transform: translateX(102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
+    #stage .drawer.open { transform: none; visibility: visible; }
+    #stage .drawer.snap { transition: none; }
+    #stage .d-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--pale); display: flex; gap: 12px; align-items: flex-start; }
+    #stage .d-head h3 { margin: 4px 0 2px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+    #stage .d-head p { margin: 0; font-size: 12px; color: var(--graphite); }
+    #stage .d-head .aa-icon-btn { margin-left: auto; flex: none; }
+    #stage .d-body { flex: 1; overflow-y: auto; padding: 4px 18px 18px; }
+    #stage .d-sec { padding: 14px 0; border-bottom: 1px solid var(--pale); }
+    #stage .d-sec:last-child { border-bottom: 0; }
+    #stage .d-sec h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+    #stage .d-sec p { margin: 0; color: var(--iron); }
+    #stage .d-sec ul { margin: 8px 0 0; padding-left: 18px; color: var(--iron); }
+    #stage .diff { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    #stage .diff div { border: 1px solid var(--pale); border-radius: var(--r); padding: 8px 10px; font-size: 13px; }
+    #stage .diff div small { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--graphite); text-transform: uppercase; margin-bottom: 2px; }
+    #stage .diff .after { border-color: rgba(49,97,223,.35); background: var(--lav); }
+    #stage .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 12px; margin: 0; }
+    #stage .kv dt { color: var(--graphite); }
+    #stage .kv dd { margin: 0; font-family: var(--mono); font-size: 11.5px; color: var(--ink); text-align: right; }
+    #stage .d-foot { padding: 12px 18px 14px; border-top: 1px solid var(--pale); background: #fff; }
+    #stage .d-foot .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    #stage .d-foot p { margin: 8px 0 0; font-size: 12px; color: var(--graphite); }
+    #stage .d-reject { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    #stage .d-overlay { position: absolute; inset: 0; z-index: 35; background: rgba(39,44,48,.12); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #stage .d-overlay.show { opacity: 1; pointer-events: auto; }
+
+    /* Toasts */
+    #stage .toasts { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 24px); }
+    #stage .toast { background: var(--ink); color: #fff; border-radius: var(--r); padding: 9px 14px; font-size: 13px; display: flex; gap: 8px; align-items: center; box-shadow: var(--sh-mock); animation: aa-toast .25s ease-out; }
+    #stage .toast svg { color: var(--mint); }
+    @keyframes aa-toast { from { opacity: 0; transform: translateY(-8px); } }
+
+    /* Chat */
+    #stage .chat { display: flex; flex-direction: column; height: 100%; padding: 0; }
+    #stage .chat-top { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--pale); background: rgba(255,255,255,.7); }
+    #stage .chat-top select { font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); border: 1px solid var(--pale); border-radius: var(--r); padding: 5px 28px 5px 10px; background: #fff; appearance: none; cursor: pointer; box-shadow: var(--sh-card);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8e95' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+    #stage .chat-top .btn { margin-left: auto; }
+    #stage .chat-scroll { flex: 1; overflow-y: auto; padding: 24px 20px; }
+    #stage .chat-inner { max-width: 760px; margin: 0 auto; }
+    #stage .home { min-height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px 0; }
+    #stage .home h2 { margin: 6px 0 24px; font-family: 'DM Serif Display', ui-serif, serif; font-weight: 400; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
+    #stage .starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 560px; }
+    #stage .starter { all: unset; box-sizing: border-box; cursor: pointer; text-align: left; background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: var(--sh-warm); transition: box-shadow .15s, transform .15s; }
+    #stage .starter:hover { box-shadow: var(--sh-mock); transform: translateY(-1px); }
+    #stage .starter:focus-visible { outline: 2px solid var(--iris); }
+    #stage .starter strong { display: block; font-weight: 500; }
+    #stage .starter span { font-size: 12px; color: var(--graphite); }
+    #stage .msg-user { display: flex; justify-content: flex-end; margin: 0 0 18px; }
+    #stage .msg-user div { max-width: 75%; background: var(--cobalt); color: #fff; border-radius: 16px; padding: 10px 16px; }
+    #stage .msg-agent { max-width: 75%; margin: 0 0 18px; }
+    #stage .msg-agent p { margin: 0 0 8px; }
+    #stage .msg-agent p:last-child { margin-bottom: 0; }
+    #stage .msg-agent ul { margin: 4px 0 8px; padding-left: 18px; }
+    #stage .thinking { display: flex; align-items: center; gap: 8px; color: var(--graphite); font-size: 13px; margin: 0 0 18px; }
+    #stage .dots { display: inline-flex; gap: 3px; }
+    #stage .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--dove); animation: aa-dot 1s infinite ease-in-out; }
+    #stage .dots i:nth-child(2) { animation-delay: .15s; } #stage .dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes aa-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+    #stage .tool { max-width: 75%; margin: 0 0 14px; background: #fff; border: 1px solid var(--pale); border-radius: var(--r); box-shadow: var(--sh-card); overflow: hidden; }
+    #stage .tool-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--iron); flex-wrap: wrap; }
+    #stage .tool-h code { font-family: var(--mono); font-size: 11.5px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #stage .tool-h .st { margin-left: auto; }
+    #stage .spin { width: 12px; height: 12px; border: 2px solid var(--pale); border-top-color: var(--iris); border-radius: 50%; animation: aa-spin .7s linear infinite; flex: none; }
+    @keyframes aa-spin { to { transform: rotate(360deg); } }
+    #stage .tool-b { border-top: 1px solid var(--pale); padding: 10px 12px; font-size: 13px; }
+    #stage .tool-b table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    #stage .tool-b th { text-align: left; font-weight: 500; color: var(--graphite); padding: 4px 6px; border-bottom: 1px solid var(--pale); }
+    #stage .tool-b td { padding: 5px 6px; border-bottom: 1px solid var(--pale); font-variant-numeric: tabular-nums; }
+    #stage .tool-b td:not(:first-child) { white-space: nowrap; }
+    #stage .tool-b tr:last-child td { border-bottom: 0; }
+    #stage .bad { color: var(--reject); font-weight: 500; }
+    #stage .good { color: var(--ok); font-weight: 500; }
+    #stage .tree { margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+    #stage .tree li { padding: 3px 0 3px 14px; position: relative; color: var(--iron); }
+    #stage .tree li::before { content: ''; position: absolute; left: 2px; top: 11px; width: 7px; border-top: 1px solid var(--dove); }
+    #stage .tree li b { color: var(--ink); font-weight: 500; }
+    #stage .tree .tree { margin-left: 8px; border-left: 1px solid var(--pale); }
+    #stage .angles { display: grid; gap: 8px; }
+    #stage .angle { border: 1px solid var(--pale); border-radius: var(--r); padding: 8px 10px; display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; }
+    #stage .angle .thumb { width: 52px; height: 52px; border-radius: var(--r); }
+    #stage .angle b { font-weight: 500; display: block; }
+    #stage .angle span { font-size: 12px; color: var(--graphite); }
+    #stage .intent-out { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #stage .composer-wrap { padding: 12px 20px 16px; }
+    #stage .composer { max-width: 760px; margin: 0 auto; position: relative; }
+    #stage .composer input { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--pale); border-radius: var(--r); padding: 9px 48px 9px 20px; box-shadow: var(--sh-card); }
+    #stage .composer input:focus { outline: none; border-color: var(--iris); }
+    #stage .composer button { all: unset; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 8px; background: var(--cobalt); color: #fff; display: grid; place-items: center; cursor: pointer; }
+    #stage .composer button:hover { background: var(--midnight); }
+    #stage .composer button:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+    #stage .composer button[disabled] { opacity: .5; cursor: default; }
+
+    /* Políticas */
+    #stage .pol { padding: 4px 16px; margin-bottom: 16px; }
+    #stage .pol h3 { margin: 12px 0 4px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; }
+    #stage .pol-row { padding: 12px 0; border-bottom: 1px solid var(--pale); }
+    #stage .pol-row:last-child { border-bottom: 0; }
+    #stage .pol-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    #stage .pol-top strong { font-weight: 600; font-size: 14px; }
+    #stage .pol-top code { font-family: var(--mono); font-size: 11px; color: var(--graphite); margin-left: 6px; }
+    #stage .pol-top p { margin: 2px 0 0; font-size: 12px; color: var(--graphite); }
+    #stage .seg { display: inline-flex; padding: 2px; background: var(--pale); border-radius: var(--r); gap: 2px; }
+    #stage .seg button { all: unset; cursor: pointer; padding: 3px 10px; border-radius: 4px; font-size: 12px; color: var(--iron); white-space: nowrap; }
+    #stage .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: rgba(39,44,48,.1) 0 0 0 1px; }
+    #stage .seg button[disabled] { cursor: not-allowed; }
+    #stage .seg button:focus-visible { outline: 2px solid var(--iris); }
+    #stage .reco { margin-top: 10px; border: 1px solid rgba(49,97,223,.3); background: rgba(240,245,254,.7); border-radius: var(--r); padding: 12px; }
+    #stage .reco > div:first-child { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--iris); flex-wrap: wrap; }
+    #stage .reco p { margin: 6px 0 0; font-size: 13px; color: var(--iron); }
+    #stage .reco small { display: block; margin-top: 4px; font-size: 12px; color: var(--graphite); }
+    #stage .reco .row { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* Cliente / Configuración */
+    #stage .ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+    #stage .ptabs span { padding: 4px 12px; border-radius: 999px; font-size: 12px; color: var(--iron); border: 1px solid var(--pale); background: #fff; }
+    #stage .ptabs span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    #stage .ptabs span.back { border-color: transparent; background: transparent; color: var(--iris); cursor: pointer; }
+    #stage .health { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    #stage .health .card { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    #stage .health small { display: block; color: var(--graphite); font-size: 12px; }
+    #stage .jobs { margin-top: 20px; }
+    #stage .jobs .card { padding: 4px 14px; }
+    #stage .job { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--pale); flex-wrap: wrap; }
+    #stage .job:last-child { border-bottom: 0; }
+    #stage .job small { display: block; color: var(--graphite); font-size: 12px; }
+
+    /* Aviso de pendientes en el Panel */
+    #stage .banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r); background: var(--lav); border: 1px solid rgba(49,97,223,.18); color: var(--ink); font-size: 13px; }
+    #stage .banner svg { color: var(--iris); }
+    #stage .banner button { all: unset; cursor: pointer; margin-left: auto; color: var(--iris); font-weight: 500; }
+    #stage .banner button:hover { text-decoration: underline; }
+    #stage .banner button:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+
+    /* Responsive dentro del escenario */
+    @container view (min-width: 1000px) {
+      #stage .q-head, #stage .q-row { grid-template-columns: minmax(0, 1.2fr) 52px minmax(0, .9fr) minmax(0, 2fr) 92px 268px; }
+      #stage .q-head .h-cli, #stage .q-row > .cli { display: block; }
+      #stage .q-row .act .cli-sub { display: none; }
+    }
+    @container view (max-width: 700px) {
+      #stage .q-head { display: none; }
+      #stage .q-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "act prio" "what what" "when when" "acts acts"; row-gap: 8px; padding: 12px; }
+      #stage .q-row > .prio-cell { grid-area: prio; align-self: start; } #stage .q-row > .act { grid-area: act; }
+      #stage .q-row > .what { grid-area: what; white-space: normal; }
+      #stage .q-row > .when { grid-area: when; display: flex; gap: 8px; } #stage .q-row > .when em { display: inline; }
+      #stage .q-row > .q-actions { grid-area: acts; justify-content: flex-start; }
+      #stage .filters { display: grid; grid-template-columns: 1fr 1fr; }
+      #stage .filters select { width: 100%; min-width: 0; }
+      #stage .filters .toggle { grid-column: 1 / -1; margin-left: 0; }
+    }
+    @container view (max-width: 760px) {
+      #stage .tbl-panel thead { display: none; }
+      #stage .tbl-panel, #stage .tbl-panel tbody { display: block; }
+      #stage .tbl-panel tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px 14px; border-bottom: 1px solid var(--pale); }
+      #stage .tbl-panel tr:last-child { border-bottom: 0; }
+      #stage .tbl-panel td { padding: 0; border: 0; }
+      #stage .tbl-panel td.c-plat, #stage .tbl-panel td.c-pend { grid-column: 1 / -1; }
+      #stage .plat-mini > div { grid-template-columns: 62px repeat(3, minmax(0, 1fr)); }
+    }
+    @container view (max-width: 520px) {
+      #stage .tool-h .st { margin-left: 20px; flex-basis: 100%; }
+    }
+    @container (max-width: 860px) {
+      #stage .aa-side { position: absolute; top: 0; bottom: 0; left: 0; transform: translateX(-102%); transition: transform .25s ease; box-shadow: 0 0 40px rgba(39,44,48,.2); visibility: hidden; }
+      #stage .aa.nav-open .aa-side { transform: none; visibility: visible; }
+      #stage .aa.nav-open .aa-scrim { display: block; position: absolute; inset: 0; z-index: 25; background: rgba(39,44,48,.2); }
+      #stage .aa-mtop { display: flex; }
+      #stage .aa-view { padding: 20px 16px 32px; }
+      #stage .kpis { grid-template-columns: 1fr; gap: 8px; }
+      #stage .kpi { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 14px; }
+      #stage .kpi .eyebrow { margin: 0; }
+      #stage .msg-agent, #stage .tool { max-width: 100%; }
+      #stage .msg-user div { max-width: 88%; }
+      #stage .chat-scroll { padding: 18px 14px; }
+      #stage .composer-wrap { padding: 10px 14px 14px; }
+      #stage .chat-top { padding: 10px 14px; }
+    }
+    @container (max-width: 520px) {
+      #stage .starters { grid-template-columns: 1fr; }
+      #stage .home h2 { font-size: 26px; margin-bottom: 18px; }
+      #stage .hist-row { grid-template-columns: 1fr auto; }
+      #stage .hist-row > :first-child { grid-column: 1 / -1; }
+      #stage .diff { grid-template-columns: 1fr; }
+      #stage .diff > span { transform: rotate(90deg); justify-self: center; }
+      #stage .q-actions .btn { padding: 6px 10px; }
+    }
+    #stage .aa-view.chat { padding: 0; }
+    @media (max-width: 640px) { #stage .aa { height: 720px; } }
+    @media (prefers-reduced-motion: reduce) {
+      #stage *, #stage *::before, #stage *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body class="pf" data-project="agency-ads">
+  <main>
+    <div id="pf-hero"></div>
+
+    <section class="pf-stage-wrap"><div class="pf-wrap">
+      <div class="pf-stage-bar">
+        <span class="pf-live">Demo interactiva · datos ficticios</span>
+        <button class="pf-btn" data-pf-reset>Reiniciar demo</button>
+      </div>
+      <div class="pf-stage" id="stage">
+        <div class="aa" id="aa">
+          <aside class="aa-side" id="aa-side" aria-label="Navegación">
+            <div class="aa-lockup"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="aa-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5897f7"/><stop offset="1" stop-color="#3161df"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#aa-g)"/><path d="M9 22.5 15 9.5h2l6 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="18.5" r="2" fill="#89ecb0"/></svg>Agency Ads</div>
+            <nav class="aa-nav" id="aa-nav"></nav>
+            <div class="aa-user"><span class="aa-avatar">LF</span><div><strong>lucia.ferro@estudio-demo.es</strong><span>Especialista paid</span></div></div>
+          </aside>
+          <div class="aa-scrim" id="aa-scrim"></div>
+          <div class="aa-main">
+            <div class="aa-mtop">
+              <button class="aa-icon-btn" id="aa-burger" aria-label="Abrir menú"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+              <div class="aa-lockup"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="url(#aa-g)"/><path d="M9 22.5 15 9.5h2l6 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="18.5" r="2" fill="#89ecb0"/></svg>Agency Ads</div>
+            </div>
+            <section class="aa-view" data-view="chat" hidden></section>
+            <section class="aa-view" data-view="panel" hidden></section>
+            <section class="aa-view" data-view="approvals" hidden></section>
+            <section class="aa-view" data-view="client" hidden></section>
+            <section class="aa-view" data-view="policies" hidden></section>
+            <section class="aa-view" data-view="settings" hidden></section>
+          </div>
+          <div class="d-overlay" id="d-overlay"></div>
+          <aside class="drawer" id="drawer" aria-label="Detalle de la acción" aria-hidden="true"></aside>
+          <div class="toasts" id="toasts" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="pf-stage-note">Prueba a aprobar o rechazar la cola, abre una fila para ver la justificación del agente, o pide en el Chat «Si fueras tú, ¿qué cortas?» para que proponga un cambio nuevo.</p>
+    </div></section>
+
+    <section class="pf-how"><div class="pf-wrap">
+      <h2 class="pf-h2">Cómo está hecho</h2>
+      <p class="pf-lead">Una herramienta interna para llevar el paid media de muchas cuentas a la vez. No es un gestor de anuncios ni un dashboard de informes: es una única cola de propuestas de los agentes, con el porqué de cada una. En la v1 nada que mueva dinero se ejecuta sin una decisión humana.</p>
+
+      <dl class="pf-facts">
+        <div><dt>Skills de agente</dt><dd>22</dd></div>
+        <div><dt>Tiers de modelo</dt><dd>Opus · Sonnet · Haiku</dd></div>
+        <div><dt>Migraciones Postgres</dt><dd>119</dd></div>
+        <div><dt>Plataformas</dt><dd>Google + Meta Ads</dd></div>
+      </dl>
+
+      <div class="pf-grid">
+        <article class="pf-card">
+          <div class="pf-vs">Action Intent tipado · no "el agente toca la cuenta"</div>
+          <h3>Cada cambio es un objeto auditable</h3>
+          <p>El agente nunca llama a la API de Ads: escribe un Action Intent con números y justificación. Máquina de estados <code>pending → approved / approved_auto → executing → executed | execution_failed</code>, más <code>blocked_by_dependency</code> para cadenas padre-hijo. Todo queda en <code>action_log</code> con estado antes/después.</p>
+        </article>
+        <article class="pf-card">
+          <div class="pf-vs">Autonomía graduada · no todo o nada</div>
+          <h3>Políticas por tipo de acción y plataforma</h3>
+          <p>Cada par tipo + plataforma tiene modo <em>Manual → Auto con veto → Automático</em>. Con 100 decisiones y ≥99 % aprobadas, una skill propone subir un escalón; lo activa una persona. Los tipos que mueven presupuesto entre plataformas o la estrategia mensual son manuales para siempre. El modo lo decide el worker, nunca el modelo.</p>
+        </article>
+        <article class="pf-card">
+          <div class="pf-vs">Modelo por skill · no un modelo para todo</div>
+          <h3>Cada skill elige su tier</h3>
+          <p>22 skills en <code>SKILL.md</code>, cada una con su modelo en el frontmatter: Opus para onboarding, reset estratégico y dirección creativa; Sonnet para la revisión diaria (0–3 propuestas, "proponer cero es válido, nunca inventes datos"), bootstrap y estructura; Haiku para revisión de marca. Bucle de tool-use propio con streaming de eventos al chat.</p>
+        </article>
+        <article class="pf-card">
+          <div class="pf-vs">Fallos aislados · no un lote que cae entero</div>
+          <h3>Executor por lotes con SLA</h3>
+          <p>El executor recoge lo aprobado y lo empuja a Google Ads o Meta; un intent que falla no tumba al resto. Prioridades P1–P4 con plazo (4 h laborables a 7 días) y escalado por email; el tick de SLA promueve a <code>approved_auto</code> lo que vence en modo con veto.</p>
+        </article>
+        <article class="pf-card">
+          <div class="pf-vs">Cadencias · no revisar a demanda</div>
+          <h3>Scheduler en hora de Madrid</h3>
+          <p>Diario: snapshot de métricas y revisión táctica. Semanal (miércoles 08:00): análisis de deriva de 14 días y plan de estructura. Mensual (día 1): reset estratégico. Las propuestas excluyentes (táctica vs. plan semanal) quedan enlazadas en la cola.</p>
+        </article>
+        <article class="pf-card">
+          <div class="pf-vs">Fronteras forzadas · no convenciones</div>
+          <h3>Supabase con RLS y monorepo con límites</h3>
+          <p>RLS aísla cada cliente por rol, credenciales de Ads cifradas con Fernet y la cola se actualiza en tiempo real. Tipos TS generados desde la base y desde los schemas de tools de Python: una sola fuente. Un test de arquitectura impide importar entre features del dashboard.</p>
+        </article>
+      </div>
+
+      <div class="pf-stack">
+        <h3>Stack</h3>
+        <dl>
+          <dt>Dashboard</dt><dd>Next.js 16 · React 19 · Tailwind 4 · shadcn · Vitest + MSW · Sentry</dd>
+          <dt>API y workers</dt><dd>Python 3.12 · FastAPI · APScheduler · uv</dd>
+          <dt>Agentes</dt><dd>Claude (Messages API directa) · skills versionadas · golden tests de evaluación</dd>
+          <dt>Creatividad</dt><dd>Generación de imagen y vídeo, voz en off con subtítulos, ensamblado y QA de vídeo</dd>
+          <dt>Datos</dt><dd>Supabase (Postgres, Auth, RLS, Realtime) · DO Spaces</dd>
+          <dt>Infra</dt><dd>Docker Compose · nginx · GitHub Actions → registro de contenedores · renderer con Chromium headless</dd>
+        </dl>
+      </div>
+    </div></section>
+  </main>
+  <div id="pf-foot"></div>
+
+  <script src="../shared/projects.js"></script>
+  <script src="../shared/frame.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const root = document.getElementById('aa');
+    const $ = (sel, el = root) => el.querySelector(sel);
+    const $$ = (sel, el = root) => [...el.querySelectorAll(sel)];
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const eur = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €';
+
+    const ICONS = {
+      chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      panel: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+      approvals: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+      clients: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      policies: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      send: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+      arrow: '<path d="M5 12h14M13 5l7 7-7 7"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      upright: '<path d="M7 17 17 7M7 7h10v10"/>',
+    };
+    const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+    // ───────── Datos ficticios ─────────
+    const CLIENTS = [
+      { slug: 'mareira', name: 'Clínica Dental Mareira', status: 'active', spend: [61, 58, 72, 66, 70, 81, 74],
+        plats: [{ p: 'g', spend: 352, cpl: 23.4, cpc: 1.12 }, { p: 'm', spend: 130, cpl: 14.4, cpc: .48 }] },
+      { slug: 'altosil', name: 'Bodegas Alto Sil', status: 'active', spend: [38, 41, 36, 44, 40, 52, 49],
+        plats: [{ p: 'g', spend: 300, cpl: 9.8, cpc: .41 }] },
+      { slug: 'nortia', name: 'Academia Nortia', status: 'active', spend: [29, 33, 31, 26, 22, 21, 24],
+        plats: [{ p: 'm', spend: 186, cpl: 6.2, cpc: .33 }] },
+      { slug: 'kora', name: 'Gimnasio Kora', status: 'ready', spend: [0, 0, 4, 12, 18, 21, 19],
+        plats: [{ p: 'g', spend: 48, cpl: 16, cpc: .9 }, { p: 'm', spend: 26, cpl: 8.7, cpc: .37 }] },
+      { slug: 'bretema', name: 'Reformas Brétema', status: 'draft', spend: null, plats: [] },
+    ];
+    const STATUS = { active: ['Activo', 'pill-ok'], ready: ['Listo', 'pill-blue'], paused: ['Pausado', 'pill-neutral'], draft: ['Borrador', 'pill-neutral'] };
+    const clientBy = (slug) => CLIENTS.find((c) => c.slug === slug);
+
+    const LABELS = {
+      pause_campaign: 'Pausar campaña', increase_budget: 'Subir presupuesto', budget_reallocation: 'Reasignar presupuesto Google↔Meta',
+      add_keyword: 'Añadir palabra clave', pause_keyword: 'Pausar palabra clave', creative_upload: 'Revisar creativo generado',
+      adjust_bid_strategy: 'Cambiar estrategia de puja',
+    };
+    const MANUAL = new Set(['budget_reallocation', 'creative_upload', 'monthly_strategic_update']);
+    const MOVES_MONEY = new Set(['pause_campaign', 'increase_budget', 'budget_reallocation', 'adjust_budget', 'create_campaign']);
+    const PRIORITY_HINTS = { P1: 'Crítica · decidir en 4 h laborables', P2: 'Alta · 24 h laborables', P3: 'Media · 48 h laborables', P4: 'Baja · 7 días' };
+    const CADENCE = { daily: 'Diario', weekly: 'Semanal', monthly: 'Mensual', chat: 'Chat' };
+    const APPROVE_DEFAULT_HINT = 'Ejecuta la propuesta en Ads.';
+    const REJECT_HINT = 'No ejecutar. El motivo queda en el historial.';
+    const DISCARD_HINT = 'Quita de la cola sin ejecutar. No cuenta como rechazo.';
+    function reviewLabels(type) {
+      if (type === 'budget_reallocation') return { approve: 'Aceptar', hint: 'Acción manual: al aceptar no se mueven presupuestos en Ads automáticamente.' };
+      if (type === 'creative_upload') return { approve: 'Aprobar creativo', hint: 'Marca el creativo como aprobado — no se sube a ninguna plataforma.' };
+      return { approve: 'Aprobar', hint: APPROVE_DEFAULT_HINT };
+    }
+
+    const seedIntents = () => [
+      { id: 'ai_7f3a', type: 'pause_campaign', prio: 'P1', client: 'mareira', plat: 'g', cadence: 'daily', created: 'hace 2 h', due: 'Vence en 2 h',
+        what: 'Pausar «Implantes · Búsqueda genérica»: 212 € en 7 d sin un solo lead',
+        before: ['Estado', 'Activa · 30 €/día'], after: ['Estado', 'Pausada'],
+        why: 'La campaña ha gastado 212 € en los últimos 7 días con 188 clics y 0 conversiones. El resto de la cuenta convierte a 23 € por lead. Los términos de búsqueda que entran son informativos («implantes dentales qué son», «implantes duele»), no de intención de compra.',
+        bullets: ['CTR 3,1 % (cuenta: 5,8 %)', 'Cuota de impresiones perdida por ranking: 41 %', 'Sin conversiones en 21 días'],
+        model: 'claude-sonnet-5-5', skill: 'action_intent_generator', tokens: '18.412 / 1.204', latency: '9,8 s', cost: '0,07 $' },
+      { id: 'ai_81c0', type: 'increase_budget', prio: 'P2', client: 'altosil', plat: 'g', cadence: 'daily', created: 'hace 5 h', due: 'Vence en 19 h',
+        what: '«Marca · Exacta» de 15 € a 22 €/día: limitada por presupuesto con CPA por debajo del objetivo',
+        before: ['Presupuesto diario', '15 €'], after: ['Presupuesto diario', '22 €'],
+        why: 'La campaña de marca agota el presupuesto antes de las 17:00 cuatro de los últimos siete días. Su CPA es 9,80 € frente a un objetivo de 14 €. Subir 7 €/día recupera la cuota perdida por presupuesto (23 %) sin salir del tope mensual del cliente.',
+        bullets: ['Cuota perdida por presupuesto: 23 %', 'CPA 7 d: 9,80 € · objetivo 14 €', 'Margen hasta tope mensual: 310 €'],
+        model: 'claude-sonnet-5-5', skill: 'action_intent_generator', tokens: '15.903 / 988', latency: '8,1 s', cost: '0,06 $' },
+      { id: 'ai_8d12', type: 'budget_reallocation', prio: 'P2', client: 'nortia', plat: 'gm', cadence: 'weekly', created: 'ayer', due: 'Vence en 22 h',
+        what: 'Mover 120 €/semana de Meta a Google: búsqueda convierte a la mitad de coste',
+        before: ['Reparto semanal', 'Meta 100 % · Google 0 %'], after: ['Reparto semanal', 'Meta 65 % · Google 35 %'],
+        why: 'En el análisis de deriva de 14 días, el coste por lead de Meta ha subido un 38 % (de 4,50 € a 6,20 €) por fatiga creativa. Las búsquedas de marca y de «curso oposiciones» crecen y no se están cubriendo. Es un tipo de acción manual: la especialista la aplica en las plataformas.',
+        bullets: ['CPL Meta: +38 % en 14 d', 'Frecuencia media: 4,1', 'Volumen de búsqueda de marca: +22 %'],
+        model: 'claude-sonnet-5-5', skill: 'weekly_review', tokens: '41.220 / 2.310', latency: '21,4 s', cost: '0,16 $' },
+      { id: 'ai_92b4', type: 'add_keyword', prio: 'P3', client: 'mareira', plat: 'g', cadence: 'daily', created: 'hace 5 h', due: 'Vence en 2 d',
+        what: 'Añadir «ortodoncia invisible precio» (frase) en Ortodoncia · Búsqueda',
+        before: ['Palabras clave', '14 activas'], after: ['Palabras clave', '15 activas · +1 frase'],
+        why: 'El término aparece 23 veces en el informe de búsquedas con 4 conversiones a través de una concordancia amplia. Añadirlo como frase da control de puja y de anuncio sobre una consulta que ya convierte.',
+        bullets: ['23 impresiones-búsqueda · 4 conversiones', 'CPA del término: 11,20 €'],
+        model: 'claude-sonnet-5-5', skill: 'action_intent_generator', tokens: '18.412 / 1.204', latency: '9,8 s', cost: '0,07 $' },
+      { id: 'ai_93e8', type: 'pause_keyword', prio: 'P3', client: 'altosil', plat: 'g', cadence: 'daily', created: 'hace 5 h', due: 'Vence en 2 d',
+        what: 'Pausar «vino barato»: 38 clics, 0 conversiones en 30 días',
+        before: ['Estado', 'Activa'], after: ['Estado', 'Pausada'],
+        why: 'La palabra clave atrae búsquedas de supermercado que no encajan con un ticket medio de 42 €. Lleva 30 días sin conversiones y su coste equivale al 11 % del grupo.',
+        bullets: ['38 clics · 0 conversiones', 'Coste 30 d: 31,40 €'],
+        model: 'claude-sonnet-5-5', skill: 'action_intent_generator', tokens: '15.903 / 988', latency: '8,1 s', cost: '0,06 $' },
+      { id: 'ai_a01f', type: 'creative_upload', prio: 'P4', client: 'nortia', plat: 'm', cadence: 'weekly', created: 'ayer', due: 'Vence en 6 d',
+        what: 'Nuevo creativo «Tu plaza empieza hoy» · 1080×1350 para renovar el conjunto con fatiga',
+        before: ['Creativos activos', '3 (frecuencia 4,1)'], after: ['Creativos activos', '4 · 1 nuevo'],
+        why: 'La renovación del brief creativo detectó fatiga en el conjunto principal. El creativo usa el ángulo «fecha de examen» con la paleta de marca. No se sube a ninguna plataforma al aprobar.',
+        bullets: ['Ángulo: urgencia por convocatoria', 'Formato: imagen 4:5'],
+        model: 'claude-opus-5-5', skill: 'creative_brief_renewal', tokens: '9.870 / 1.540', latency: '14,2 s', cost: '0,19 $' },
+    ];
+
+    const POLICIES_SEED = () => ({
+      google_ads: [
+        { type: 'pause_keyword', mode: 'auto_with_veto', veto: 24, rate: .99 },
+        { type: 'add_keyword', mode: 'manual', veto: null, rate: .99, reco: { mode: 'auto_with_veto', count: 100, why: 'Las últimas 100 propuestas de añadir palabra clave se aprobaron sin cambios salvo una. Ninguna movía presupuesto.' } },
+        { type: 'increase_budget', mode: 'manual', veto: null, rate: .91 },
+        { type: 'pause_campaign', mode: 'manual', veto: null, rate: .96 },
+        { type: 'budget_reallocation', mode: 'manual', veto: null, rate: .88, forever: true },
+      ],
+      meta_ads: [
+        { type: 'pause_ad_set', label: 'Pausar conjunto de anuncios', mode: 'auto_with_veto', veto: 12, rate: 1 },
+        { type: 'increase_budget', mode: 'manual', veto: null, rate: .9 },
+        { type: 'creative_upload', mode: 'manual', veto: null, rate: .84, forever: true },
+      ],
+    });
+    const MODE_LABELS = { manual: 'Manual', auto_with_veto: 'Auto con veto', auto: 'Automático' };
+
+    // ───────── Estado ─────────
+    let S, timers = [];
+    const later = (fn, ms) => { const t = setTimeout(fn, reduced ? Math.min(ms, 60) : ms); timers.push(t); return t; };
+    function init() {
+      timers.forEach(clearTimeout); timers = [];
+      S = { view: 'panel', client: null, intents: seedIntents(), history: [], tab: 'pending', group: false,
+        filters: { client: '', type: '', cadence: '', prio: '' }, open: null, rejecting: null, menu: null, executing: new Set(),
+        policies: POLICIES_SEED(), chat: { client: 'mareira', msgs: [], busy: false, proposed: false }, navOpen: false, planDone: false };
+    }
+
+    const pendingCount = () => S.intents.length + (S.planDone ? 0 : 1);
+
+    // ───────── Navegación ─────────
+    const NAV = [['chat', 'Chat'], ['panel', 'Panel'], ['approvals', 'Aprobaciones'], ['clients', 'Clientes'], ['policies', 'Políticas'], ['settings', 'Configuración']];
+    function renderNav() {
+      const pend = pendingCount();
+      $('#aa-nav').innerHTML = NAV.map(([k, label]) => {
+        const cur = S.view === k || (k === 'clients' && S.view === 'client');
+        const badge = k === 'approvals' ? `<span class="aa-badge" id="aa-badge" ${pend ? '' : 'hidden'}>${pend}</span>` : '';
+        let html = `<button data-nav="${k}" ${cur ? 'aria-current="page"' : ''}>${icon(k)}${label}${badge}</button>`;
+        if (k === 'clients') html += `<div class="aa-sub">${CLIENTS.map((c) => `<button data-client="${c.slug}" ${S.view === 'client' && S.client === c.slug ? 'aria-current="page"' : ''}>${esc(c.name)}</button>`).join('')}</div>`;
+        return html;
+      }).join('');
+    }
+    function pulseBadge() {
+      const b = $('#aa-badge'); if (!b) return;
+      b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    }
+    function go(view, opts = {}) {
+      S.view = view; if (opts.client) S.client = opts.client;
+      if (opts.filterClient !== undefined) S.filters.client = opts.filterClient;
+      S.navOpen = false; root.classList.remove('nav-open');
+      closeDrawer(true);
+      render();
+      const v = $(`.aa-view[data-view="${view}"]`); if (v) v.scrollTop = 0;
+    }
+
+    // ───────── Panel ─────────
+    function spark(values) {
+      const w = 72, h = 24, max = Math.max(...values, 1);
+      const pts = values.map((v, i) => [(i / (values.length - 1)) * (w - 2) + 1, h - 2 - (v / max) * (h - 5)]);
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d} L${w - 1} ${h} L1 ${h}Z" fill="rgba(49,97,223,.08)"/><path d="${d}" fill="none" stroke="#3161df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+    const platBadge = (p) => p === 'g' ? '<span class="plat plat-g"><i>G</i>Google Ads</span>' : p === 'm' ? '<span class="plat plat-m"><i>M</i>Meta Ads</span>' : '<span class="plat plat-g"><i>G</i>Google</span> <span class="plat plat-m"><i>M</i>Meta</span>';
+    function renderPanel() {
+      const total = CLIENTS.reduce((a, c) => a + (c.spend ? c.spend.reduce((x, y) => x + y, 0) : 0), 0);
+      const withData = CLIENTS.filter((c) => c.spend).length;
+      const pend = pendingCount();
+      const rows = CLIENTS.map((c) => {
+        const n = S.intents.filter((i) => i.client === c.slug).length + (c.slug === 'kora' && !S.planDone ? 1 : 0);
+        const st = STATUS[c.status];
+        const sum = c.spend ? c.spend.reduce((x, y) => x + y, 0) : 0;
+        return `<tr>
+          <td><div class="cl-name">${esc(c.name)} <span class="pill ${st[1]}">${st[0]}</span></div>
+            <div class="cl-links">${['Campañas', 'Leads', 'Chat', 'Paquete', 'Landing'].map((l) => `<a data-link="${l}" data-slug="${c.slug}">${l}</a>`).join(' · ')}</div></td>
+          <td class="num">${c.spend ? `<div class="spend"><span>${eur(sum)}</span>${spark(c.spend)}</div>` : '<span class="pend-none">Sin datos aún</span>'}</td>
+          <td class="c-plat">${c.plats.length ? `<div class="plat-mini">${c.plats.map((p) => `<div>${p.p === 'g' ? '<span class="plat plat-g"><i>G</i>Google</span>' : '<span class="plat plat-m"><i>M</i>Meta</span>'}<span class="m">Gasto<b class="num">${eur(p.spend)}</b></span><span class="m">Por lead<b class="num">${eur(p.cpl, 2)}</b></span><span class="m">Por clic<b class="num">${eur(p.cpc, 2)}</b></span></div>`).join('')}</div>` : '<span class="pend-none">Sin cuentas conectadas</span>'}</td>
+          <td class="c-pend">${n ? `<button class="pend-chip" data-pend="${c.slug}">${n} pendiente${n > 1 ? 's' : ''} ${icon('upright')}</button>` : '<span class="pend-none">Nada pendiente</span>'}</td>
+        </tr>`;
+      }).join('');
+      $('[data-view="panel"]').innerHTML = `
+        <div class="aa-ph"><div><h2>Panel</h2><p>Cómo van las cuentas y qué está pendiente</p></div></div>
+        ${pend ? `<div class="banner" role="note">${icon('approvals')}<span><b>${pend}</b> propuesta${pend > 1 ? 's' : ''} del agente esperan tu decisión.</span><button data-nav="approvals">Ir a Aprobaciones →</button></div>` : ''}
+        <div class="kpis">
+          <div class="card kpi"><span class="eyebrow">Gasto 7d</span><strong>${eur(total)}</strong></div>
+          <div class="card kpi"><span class="eyebrow">Pendiente de aprobar</span><strong>${pend}</strong></div>
+          <div class="card kpi"><span class="eyebrow">Clientes con datos</span><strong>${withData}<small>de ${CLIENTS.length}</small></strong></div>
+        </div>
+        <div class="card tbl-wrap"><table class="tbl tbl-panel">
+          <thead><tr><th>Cliente</th><th>Gasto 7d</th><th>Por plataforma</th><th>Aprobaciones</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`;
+    }
+
+    // ───────── Aprobaciones ─────────
+    function filtered() {
+      const f = S.filters;
+      return S.intents.filter((i) => (!f.client || i.client === f.client) && (!f.type || i.type === f.type) && (!f.cadence || i.cadence === f.cadence) && (!f.prio || i.prio === f.prio))
+        .sort((a, b) => a.prio.localeCompare(b.prio) || (MOVES_MONEY.has(b.type) - MOVES_MONEY.has(a.type)));
+    }
+    function intentRow(i) {
+      const c = clientBy(i.client), lbl = reviewLabels(i.type);
+      const chips = (MANUAL.has(i.type) ? '<span class="pill pill-neutral" title="Acción manual: aprobar no escribe en Google/Meta. El especialista lo produce fuera.">Manual</span> ' : '')
+        + (MOVES_MONEY.has(i.type) ? '<span class="pill pill-caution" title="Mueve dinero: presupuesto, pausa o creación de campaña. En la cola va por delante de la estructura y del volumen.">Mueve dinero</span> ' : '');
+      const exec = S.executing.has(i.id);
+      return `<div class="q-card ${i.prio.toLowerCase()} ${S.open === i.id ? 'sel' : ''} ${i.fresh ? 'entering' : ''}" data-id="${i.id}">
+        <button class="q-hit" data-open="${i.id}" aria-label="Ver detalle: ${esc(LABELS[i.type])}"></button>
+        <div class="q-row">
+          <div class="act">${esc(LABELS[i.type])}<small><span class="cli-sub">${esc(c.name)}</span>${platBadge(i.plat)} · ${CADENCE[i.cadence]}</small></div>
+          <div class="prio-cell"><span class="prio prio-${i.prio}" title="${PRIORITY_HINTS[i.prio]}">${i.prio}</span></div>
+          <div class="cli">${esc(c.name)}</div>
+          <div class="what" title="${esc(i.what)}">${chips}${esc(i.what)}</div>
+          <div class="when">${i.created}<em class="${i.prio === 'P1' ? 'hot' : ''}">${i.due}</em></div>
+          <div class="q-actions">
+            <button class="btn btn-primary" data-approve="${i.id}" ${exec ? 'disabled' : ''} title="${esc(lbl.hint)}">${lbl.approve}</button>
+            <button class="btn" data-reject="${i.id}" ${exec ? 'disabled' : ''} title="${REJECT_HINT}">Rechazar</button>
+            <button class="btn btn-ghost" data-menu="${i.id}" aria-label="Más acciones" aria-expanded="${S.menu === i.id}" ${exec ? 'disabled' : ''}>${icon('more')}</button>
+            ${S.menu === i.id ? `<div class="menu" role="menu"><button role="menuitem" data-discard="${i.id}">Descartar<small>${DISCARD_HINT}</small></button></div>` : ''}
+          </div>
+        </div>
+        ${exec ? `<div class="q-status"><span class="spin"></span>${MANUAL.has(i.type) ? 'Registrando decisión…' : `Ejecutando en ${i.plat === 'm' ? 'Meta Ads' : 'Google Ads'}…`}</div>` : ''}
+        ${S.rejecting === i.id ? `<form class="q-reject" data-rejectform="${i.id}"><input name="reason" placeholder="Motivo del rechazo (opcional)" aria-label="Motivo del rechazo (opcional)"><button class="btn" type="button" data-cancelreject>Cancelar</button><button class="btn" type="submit" style="border-color:rgba(180,35,24,.4);color:var(--reject)">Confirmar rechazo</button></form>` : ''}
+      </div>`;
+    }
+    function planRow() {
+      return `<div class="q-card" data-plan>
+        <button class="q-hit" data-openplan aria-label="Revisar plan semanal"></button>
+        <div class="q-row">
+          <div class="act">Plan semanal de estructura<small><span class="cli-sub">Gimnasio Kora</span>${platBadge('g')} · Semanal</small></div>
+          <div class="prio-cell"><span class="prio prio-P3">P3</span></div>
+          <div class="cli">Gimnasio Kora</div>
+          <div class="what">Reestructurar campaña «Captación · Búsqueda»: separar marca y genérica, 3 grupos → 5</div>
+          <div class="when">hace 1 d<em>Vence en 1 d</em></div>
+          <div class="q-actions"><button class="btn" data-openplan>Revisar</button></div>
+        </div></div>`;
+    }
+    function renderApprovals() {
+      const v = $('[data-view="approvals"]');
+      const head = `<div class="aa-ph"><div><h2>Aprobaciones</h2><p>Cola operativa</p></div>
+        <div class="tabs" role="tablist"><button role="tab" data-tab="pending" aria-selected="${S.tab === 'pending'}">Pendientes${pendingCount() ? ` · ${pendingCount()}` : ''}</button><button role="tab" data-tab="historial" aria-selected="${S.tab === 'historial'}">Historial</button></div></div>`;
+      if (S.tab === 'historial') {
+        v.innerHTML = head + `<p style="margin:0 0 12px;color:var(--graphite);font-size:13px">Decidido en los últimos 30 días · ${S.history.length + 14} decisiones</p>
+          <div class="card">${S.history.concat(HIST_SEED).map((h) => `<div class="hist-row"><span class="pill ${h.tone}">${h.verdict}</span><div>${esc(h.label)}<small>${esc(h.client)}${h.reason ? ` · «${esc(h.reason)}»` : ''}</small></div><small>${esc(h.who)} · ${h.when}</small></div>`).join('')}</div>`;
+        return;
+      }
+      if (!S.intents.length && S.planDone) {
+        v.innerHTML = head + `<div class="empty"><div class="roundel">${icon('check')}</div><h3>Nada que decidir ahora</h3><p>El agente propone tras el tick diario (mañana, Madrid).</p><button class="btn btn-primary" data-nav="chat">Pedir una revisión en el chat</button></div>`;
+        return;
+      }
+      const f = S.filters, list = filtered();
+      const opt = (val, cur, label) => `<option value="${val}" ${val === cur ? 'selected' : ''}>${label}</option>`;
+      const types = [...new Set(S.intents.map((i) => i.type))];
+      let body;
+      if (!list.length && (S.planDone || (f.client && f.client !== 'kora'))) body = '<div class="card" style="padding:24px;text-align:center;color:var(--graphite)">Nada coincide con estos filtros.</div>';
+      else if (S.group) {
+        const by = {}; list.forEach((i) => (by[i.client] = by[i.client] || []).push(i));
+        body = Object.entries(by).map(([slug, arr]) => `<div class="q-group">${esc(clientBy(slug).name)} <span>${arr.length}</span></div><div class="q-list">${arr.map(intentRow).join('')}${slug === 'kora' && !S.planDone ? planRow() : ''}</div>`).join('')
+          + (!S.planDone && !by.kora && (!f.client || f.client === 'kora') ? `<div class="q-group">Gimnasio Kora <span>1</span></div><div class="q-list">${planRow()}</div>` : '');
+      } else body = `<div class="q-list">${list.map(intentRow).join('')}${!S.planDone && (!f.client || f.client === 'kora') ? planRow() : ''}</div>`;
+      v.innerHTML = head + `
+        <div class="filters">
+          <select data-filter="client" aria-label="Filtrar por cliente">${opt('', f.client, 'Todos los clientes')}${CLIENTS.filter((c) => c.spend).map((c) => opt(c.slug, f.client, esc(c.name))).join('')}</select>
+          <select data-filter="type" aria-label="Filtrar por tipo">${opt('', f.type, 'Todos los tipos')}${types.map((t) => opt(t, f.type, LABELS[t])).join('')}</select>
+          <select data-filter="cadence" aria-label="Filtrar por ritmo">${opt('', f.cadence, 'Todos los ritmos')}${opt('daily', f.cadence, 'Diario')}${opt('weekly', f.cadence, 'Semanal')}${opt('monthly', f.cadence, 'Mensual')}</select>
+          <select data-filter="prio" aria-label="Filtrar por prioridad">${opt('', f.prio, 'Todas las prioridades')}${['P1', 'P2', 'P3', 'P4'].map((p) => opt(p, f.prio, `${p} · ${PRIORITY_HINTS[p].split(' · ')[0]}`)).join('')}</select>
+          <label class="toggle"><input type="checkbox" data-group ${S.group ? 'checked' : ''}>Agrupar por cliente</label>
+        </div>
+        <div class="q-head"><span>Acción</span><span>Prioridad</span><span class="h-cli">Cliente</span><span>Qué cambia</span><span>Creado</span><span style="text-align:right">Decidir</span></div>
+        ${body}`;
+      S.intents.forEach((i) => delete i.fresh);
+    }
+    const HIST_SEED = [
+      { verdict: 'Aprobada', tone: 'pill-ok', label: 'Pausar palabra clave', client: 'Clínica Dental Mareira', who: 'Lucía F.', when: 'ayer' },
+      { verdict: 'Auto', tone: 'pill-blue', label: 'Pausar conjunto de anuncios', client: 'Academia Nortia', who: 'Auto con veto (12 h)', when: 'ayer' },
+      { verdict: 'Rechazada', tone: 'pill-neutral', label: 'Subir presupuesto', client: 'Bodegas Alto Sil', who: 'Lucía F.', when: 'hace 3 d', reason: 'Esperar a que acabe la promo de vendimia' },
+    ];
+    function decide(id, verdict, reason) {
+      const i = S.intents.find((x) => x.id === id); if (!i) return;
+      const c = clientBy(i.client);
+      S.menu = null; S.rejecting = null;
+      const finish = (msg) => {
+        const card = $(`.q-card[data-id="${id}"]`);
+        const remove = () => {
+          S.intents = S.intents.filter((x) => x.id !== id); S.executing.delete(id);
+          S.history.unshift({ verdict: verdict === 'approve' ? (MANUAL.has(i.type) ? 'Aceptada' : 'Ejecutada') : verdict === 'reject' ? 'Rechazada' : 'Descartada',
+            tone: verdict === 'approve' ? 'pill-ok' : 'pill-neutral', label: LABELS[i.type], client: c.name, who: 'Lucía F.', when: 'ahora', reason });
+          if (S.open === id) closeDrawer();
+          render(); pulseBadge(); toast(msg);
+        };
+        if (card && !reduced) { card.classList.add('leaving'); later(remove, 260); } else remove();
+      };
+      if (verdict === 'approve') {
+        S.executing.add(id); render();
+        if (S.open === id) renderDrawer();
+        later(() => finish(MANUAL.has(i.type) ? `Aceptada · ${LABELS[i.type]}. La aplica la especialista.` : `Ejecutada en ${i.plat === 'm' ? 'Meta Ads' : 'Google Ads'} · ${LABELS[i.type]}`), 1100);
+      } else finish(verdict === 'reject' ? 'Rechazada. El motivo queda en el historial.' : 'Descartada. No cuenta como rechazo.');
+    }
+
+    // ───────── Drawer ─────────
+    function renderDrawer() {
+      const d = $('#drawer');
+      if (S.open === 'plan') {
+        d.innerHTML = `<div class="d-head"><div><span class="eyebrow">Semanal · Gimnasio Kora</span><h3>Plan semanal de estructura</h3><p>Reestructurar campaña «Captación · Búsqueda»</p></div><button class="aa-icon-btn" data-close aria-label="Cerrar detalle">${icon('x')}</button></div>
+          <div class="d-body">
+            <div class="d-sec"><h4>Plan de campaña</h4><ul class="tree"><li><b>Captación · Búsqueda</b><ul class="tree"><li><b>Marca</b> · exacta · 3 palabras</li><li><b>Gimnasio + barrio</b> · frase · 6</li><li><b>Clases dirigidas</b> · frase · 5</li><li><b>Entrenador personal</b> · frase · 4</li><li><b>Matrícula gratis</b> · amplia + negativas · 3</li></ul></li></ul></div>
+            <div class="d-sec"><h4>Justificación</h4><p>Marca y genérica comparten grupo y presupuesto: la marca (CPA 4 €) subvenciona a la genérica (CPA 31 €) y oculta el problema. Separar permite pujar distinto y medir cada intención por su lado.</p></div>
+            <div class="d-sec"><h4>Relaciones</h4><p>Excluyente con 2 propuestas tácticas de esta semana sobre la misma campaña: si aceptas el plan, se descartan.</p></div>
+          </div>
+          <div class="d-foot"><div class="row"><button class="btn btn-primary" data-planok>Aceptar plan</button><button class="btn" data-close>Cerrar</button></div><p>Al aceptar, el bootstrap genera la nueva estructura y la deja para lanzar.</p></div>`;
+        return;
+      }
+      const i = S.intents.find((x) => x.id === S.open); if (!i) return;
+      const c = clientBy(i.client), lbl = reviewLabels(i.type), exec = S.executing.has(i.id);
+      d.innerHTML = `<div class="d-head"><div><span class="eyebrow">${CADENCE[i.cadence]} · ${esc(c.name)}</span><h3>${esc(LABELS[i.type])}</h3><p><span class="prio prio-${i.prio}">${i.prio}</span> ${PRIORITY_HINTS[i.prio]}</p></div><button class="aa-icon-btn" data-close aria-label="Cerrar detalle">${icon('x')}</button></div>
+        <div class="d-body">
+          <div class="d-sec"><h4>Qué cambia</h4><p style="margin-bottom:10px">${esc(i.what)}</p>
+            <div class="diff"><div><small>Antes · ${esc(i.before[0])}</small>${esc(i.before[1])}</div><span>${icon('arrow')}</span><div class="after"><small>Después · ${esc(i.after[0])}</small>${esc(i.after[1])}</div></div></div>
+          <div class="d-sec"><h4>Justificación</h4><p>${esc(i.why)}</p><ul>${i.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>
+          <div class="d-sec"><h4>Datos técnicos</h4><dl class="kv"><dt>Invocado</dt><dd>${i.skill}</dd><dt>Modelo</dt><dd>${i.model}</dd><dt>Tokens (entrada / salida)</dt><dd>${i.tokens}</dd><dt>Latencia</dt><dd>${i.latency}</dd><dt>Coste</dt><dd>${i.cost}</dd><dt>ID</dt><dd>${i.id}</dd></dl></div>
+        </div>
+        <div class="d-foot">
+          <div class="row"><button class="btn btn-primary" data-approve="${i.id}" ${exec ? 'disabled' : ''}>${exec ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : ''}${lbl.approve}</button><button class="btn" data-drawreject ${exec ? 'disabled' : ''}>Rechazar</button><button class="btn btn-ghost" data-discard="${i.id}" ${exec ? 'disabled' : ''}>Descartar</button></div>
+          ${S.rejecting === 'drawer' ? `<form class="d-reject" data-rejectform="${i.id}"><input name="reason" placeholder="Motivo del rechazo (opcional)" aria-label="Motivo del rechazo (opcional)"><button class="btn" type="submit" style="border-color:rgba(180,35,24,.4);color:var(--reject)">Confirmar rechazo</button></form>` : ''}
+          <p>${esc(lbl.hint)}</p>
+        </div>`;
+    }
+    function openDrawer(id) {
+      const wasOpen = !!S.open;
+      S.open = id; S.rejecting = null; S.menu = null;
+      const d = $('#drawer');
+      d.classList.toggle('snap', wasOpen); // cambiar de fila no re-anima el panel
+      renderDrawer(); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+      $('#d-overlay').classList.add('show');
+      renderApprovals();
+      requestAnimationFrame(() => $('[data-close]', d)?.focus({ preventScroll: true }));
+    }
+    function closeDrawer(silent) {
+      if (!S.open) return;
+      const prev = S.open;
+      S.open = null; if (S.rejecting === 'drawer') S.rejecting = null;
+      const d = $('#drawer'); d.classList.remove('open', 'snap'); d.setAttribute('aria-hidden', 'true');
+      $('#d-overlay').classList.remove('show');
+      later(() => { if (!S.open) d.innerHTML = ''; }, 320);
+      if (!silent) { renderApprovals(); $(`[data-open="${prev}"]`)?.focus({ preventScroll: true }); }
+    }
+
+    // ───────── Chat ─────────
+    const STARTERS = [
+      { key: 'campaign', title: 'Monta una campaña', desc: 'Google o Meta, te las dejo para publicar', prompt: 'Genera una campaña para este cliente' },
+      { key: 'failing', title: 'Qué está fallando', desc: 'Números de los últimos días', prompt: 'Resume el rendimiento reciente' },
+      { key: 'cut', title: 'Si fueras tú, ¿qué cortas?', desc: 'Pausas, presupuesto, pujas', prompt: '¿Qué decisiones recomiendas?' },
+      { key: 'creative', title: 'Tira creativos', desc: 'Foto, vídeo, un ángulo nuevo', prompt: 'Propón ideas de creativos' },
+    ];
+    function greeting() {
+      const h = +new Intl.DateTimeFormat('es-ES', { hour: 'numeric', hour12: false, timeZone: 'Europe/Madrid' }).format(new Date());
+      return h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches';
+    }
+    const METRICS_TABLE = `<table><thead><tr><th>Campaña</th><th>Gasto 7d</th><th>Leads</th><th>CPL</th></tr></thead><tbody>
+      <tr><td>Ortodoncia · Búsqueda</td><td>96 €</td><td>6</td><td class="good">16,00 €</td></tr>
+      <tr><td>Implantes · Búsqueda genérica</td><td>212 €</td><td>0</td><td class="bad">—</td></tr>
+      <tr><td>Marca · Exacta</td><td>44 €</td><td>9</td><td class="good">4,90 €</td></tr>
+      <tr><td>Primera visita · Meta</td><td>130 €</td><td>9</td><td>14,40 €</td></tr></tbody></table>`;
+    function script(key) {
+      const cname = clientBy(S.chat.client).name;
+      if (key === 'failing') return [
+        { tool: 'get_campaign_performance', label: 'Leyendo métricas · últimos 7 días', body: METRICS_TABLE },
+        { text: `<p>En ${esc(cname)} lo que falla es una sola campaña: <b>Implantes · Búsqueda genérica</b> se lleva el 44 % del gasto y no ha traído ningún lead en tres semanas.</p><p>El resto va bien. Marca convierte a 4,90 € y Ortodoncia a 16 €, por debajo del objetivo de 25 €.</p>` },
+      ];
+      if (key === 'cut') return [
+        { tool: 'get_campaign_performance', label: 'Leyendo métricas · últimos 14 días', body: METRICS_TABLE },
+        { text: `<p>Si fuera yo, no tocaría presupuesto: cambiaría la puja de <b>Ortodoncia · Búsqueda</b>. Lleva 14 días con 11 conversiones y CPA estable; con «Maximizar clics» está pagando clics informativos.</p><p>Te dejo la propuesta en la cola para que la decidas tú.</p>` },
+        { tool: 'google_ads_adjust_bid_strategy', label: 'Proponiendo cambio · CPA objetivo 18 €', body: `<div class="intent-out"><span class="pill pill-blue">Pendiente de revisión</span><span>Cambiar estrategia de puja · P3 · Ortodoncia · Búsqueda</span><button class="btn" data-goapprovals>Ver en Aprobaciones ${icon('arrow')}</button></div>`, onDone: proposeIntent },
+      ];
+      if (key === 'campaign') return [
+        { tool: 'campaign_plan', label: 'Armando la campaña', body: `<ul class="tree"><li><b>Primera visita gratis · Búsqueda</b> · 25 €/día · CPA objetivo 22 €<ul class="tree"><li><b>Revisión dental</b> · 6 palabras clave · 2 anuncios</li><li><b>Limpieza</b> · 5 palabras clave · 2 anuncios</li><li><b>Urgencias</b> · 4 palabras clave · 2 anuncios</li><li>Extensiones: llamada, ubicación, 4 enlaces</li></ul></li></ul>` },
+        { text: `<p>Listo para revisión. Es una campaña de Búsqueda con tres grupos por intención y sus anuncios. La segmentación es a 15 km de la clínica, en horario de recepción.</p><p>Nada se publica hasta que la lances desde el plan.</p>` },
+      ];
+      return [
+        { tool: 'generate_creative_image', label: 'Generando 3 ángulos', body: `<div class="angles">
+          <div class="angle"><div class="thumb" style="background:linear-gradient(135deg,#f0f5fe,#5897f7)"></div><div><b>«Sonríe sin esperar»</b><span>Cita en 48 h · foto de recepción luminosa</span></div></div>
+          <div class="angle"><div class="thumb" style="background:linear-gradient(135deg,#e3e8ea,#89ecb0)"></div><div><b>«Precio cerrado, sin sorpresas»</b><span>Ortodoncia · tabla de precios clara</span></div></div>
+          <div class="angle"><div class="thumb" style="background:linear-gradient(135deg,#f0f5fe,#8176ff)"></div><div><b>«Tu primera visita, gratis»</b><span>Vídeo vertical 9:16 · 12 s con voz en off</span></div></div></div>` },
+        { text: '<p>Tres ángulos con la paleta y el tono de marca. El tercero es un vídeo corto: puedo pasarlo a storyboard y generar voz y planos si te encaja.</p>' },
+      ];
+    }
+    function proposeIntent() {
+      if (S.chat.proposed) return;
+      S.chat.proposed = true;
+      S.intents.push({ id: 'ai_b7c2', fresh: true, type: 'adjust_bid_strategy', prio: 'P3', client: S.chat.client, plat: 'g', cadence: 'chat', created: 'ahora', due: 'Vence en 2 d',
+        what: '«Ortodoncia · Búsqueda»: de Maximizar clics a CPA objetivo 18 €',
+        before: ['Estrategia de puja', 'Maximizar clics'], after: ['Estrategia de puja', 'CPA objetivo · 18 €'],
+        why: '11 conversiones en 14 días con CPA estable (16 €) es volumen suficiente para que la puja automática aprenda. Con Maximizar clics la campaña paga búsquedas informativas que no convierten.',
+        bullets: ['Conversiones 14 d: 11', 'CPA 14 d: 16,00 €', 'Objetivo propuesto con 12 % de margen'],
+        model: 'claude-sonnet-5-5', skill: 'chat', tokens: '22.118 / 1.402', latency: '11,3 s', cost: '0,09 $' });
+      renderNav(); pulseBadge(); toast('Nueva propuesta en Aprobaciones');
+    }
+    function renderChat() {
+      const v = $('[data-view="chat"]');
+      const ch = S.chat;
+      const opts = CLIENTS.filter((c) => c.spend).map((c) => `<option value="${c.slug}" ${c.slug === ch.client ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+      let inner;
+      if (!ch.msgs.length) {
+        inner = `<div class="home"><span class="eyebrow">${greeting()}, Lucía</span><h2>¿En qué te ayudo?</h2>
+          <div class="starters">${STARTERS.map((s) => `<button class="starter" data-starter="${s.key}"><strong>${s.title}</strong><span>${s.desc}</span></button>`).join('')}</div></div>`;
+      } else inner = ch.msgs.map(msgHtml).join('');
+      v.classList.add('chat');
+      v.innerHTML = `<div class="chat-top"><select data-chatclient aria-label="Cliente">${opts}</select><button class="btn btn-ghost" data-newthread ${ch.msgs.length ? '' : 'hidden'}>${icon('plus')}Nuevo hilo</button></div>
+        <div class="chat-scroll" id="chat-scroll"><div class="chat-inner">${inner}</div></div>
+        <div class="composer-wrap"><form class="composer" data-composer><input name="q" placeholder="Pregunta por campañas, presupuesto, creativos…" aria-label="Mensaje" autocomplete="off" ${ch.busy ? 'disabled' : ''}><button type="submit" aria-label="Enviar" ${ch.busy ? 'disabled' : ''}>${icon('send')}</button></form></div>`;
+      const sc = $('#chat-scroll'); sc.scrollTop = sc.scrollHeight;
+    }
+    function msgHtml(m) {
+      if (m.role === 'user') return `<div class="msg-user"><div>${esc(m.text)}</div></div>`;
+      if (m.role === 'thinking') return `<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>Pensando…</div>`;
+      if (m.role === 'tool') return `<div class="tool"><div class="tool-h">${m.done ? `<span style="color:var(--ok)">${icon('check')}</span>` : '<span class="spin"></span>'}<span>${esc(m.label)}</span><code class="st">${m.tool}</code></div>${m.done ? `<div class="tool-b">${m.body}</div>` : ''}</div>`;
+      return `<div class="msg-agent">${m.text}</div>`;
+    }
+    function ask(prompt, steps) {
+      const ch = S.chat; if (ch.busy) return;
+      ch.busy = true; ch.msgs.push({ role: 'user', text: prompt }, { role: 'thinking' }); renderChat();
+      let t = 900;
+      steps.forEach((st, idx) => {
+        if (st.tool) {
+          later(() => { dropThinking(); ch.msgs.push({ role: 'tool', tool: st.tool, label: st.label, body: st.body, done: false }); renderChat(); }, t);
+          t += 1300;
+          later(() => { const m = ch.msgs[ch.msgs.length - 1]; m.done = true; renderChat(); st.onDone && st.onDone(); }, t);
+          t += 500;
+        } else {
+          later(() => { dropThinking(); ch.msgs.push({ role: 'agent', text: st.text }); renderChat(); }, t);
+          t += 600;
+        }
+        if (idx === steps.length - 1) later(() => { ch.busy = false; renderChat(); $('[data-composer] input')?.focus({ preventScroll: true }); }, t);
+      });
+    }
+    const dropThinking = () => { S.chat.msgs = S.chat.msgs.filter((m) => m.role !== 'thinking'); };
+
+    // ───────── Cliente / Políticas / Configuración ─────────
+    function renderClient() {
+      const c = clientBy(S.client) || CLIENTS[0];
+      const camps = c.slug === 'mareira' ? [['Ortodoncia · Búsqueda', 'active', 96, 16, 88], ['Implantes · Búsqueda genérica', 'active', 212, null, 188], ['Marca · Exacta', 'active', 44, 4.9, 61], ['Primera visita · Meta', 'active', 130, 14.4, 270]]
+        : c.spend ? [['Marca · Exacta', 'active', Math.round(c.spend.reduce((a, b) => a + b, 0) * .6), c.plats[0].cpl, 140], ['Genérica · Búsqueda', 'active', Math.round(c.spend.reduce((a, b) => a + b, 0) * .4), c.plats[0].cpl * 1.4, 96]] : [];
+      const st = STATUS[c.status];
+      $('[data-view="client"]').innerHTML = `<div class="aa-ph"><div><h2>${esc(c.name)} <span class="pill ${st[1]}" style="vertical-align:middle">${st[0]}</span></h2><p>${c.plats.length ? c.plats.map((p) => (p.p === 'g' ? 'Google Ads' : 'Meta Ads')).join(' · ') : 'Sin cuentas conectadas'}</p></div></div>
+        <div class="ptabs"><span class="back" data-nav="panel">← Clientes</span>${['Campañas', 'Contexto', 'Leads', 'Creativos', 'Audiencias', 'Marca', 'Voz', 'Cuentas Ads', 'Revisiones', 'Actividad'].map((t, i) => `<span class="${i ? '' : 'on'}">${t}</span>`).join('')}</div>
+        ${camps.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Campaña</th><th>Estado</th><th>Gasto 7d</th><th>CPL 7d</th><th>Clics 7d</th><th></th></tr></thead><tbody>
+          ${camps.map((r, i) => `<tr><td style="font-weight:500">${esc(r[0])}</td><td><span class="pill ${r[1] === 'active' ? 'pill-ok' : 'pill-neutral'}" data-cstat="${i}">${r[1] === 'active' ? 'Activa' : 'Pausada'}</span></td><td class="num">${eur(r[2])}</td><td class="num">${r[3] ? eur(r[3], 2) : '—'}</td><td class="num">${r[4]}</td><td style="text-align:right"><button class="btn" data-ctoggle="${i}">Pausar</button></td></tr>`).join('')}
+        </tbody></table></div>` : `<div class="empty"><div class="roundel">${icon('clients')}</div><h3>Aún sin campañas</h3><p>Conecta Google o Meta Ads desde «Cuentas Ads» o pide en el chat que el agente monte la primera.</p></div>`}`;
+    }
+    function renderPolicies() {
+      const P = S.policies;
+      const sec = (plat, title, mark) => `<section class="card pol"><h3>${mark}${title}</h3>${P[plat].map((p, idx) => `
+        <div class="pol-row"><div class="pol-top"><div><strong>${esc(p.label || LABELS[p.type] || p.type)}</strong><code>${p.type}</code>
+          <p>Ventana de veto: ${p.veto != null ? p.veto + 'h' : '—'} · Aprobación histórica: ${Math.round(p.rate * 100)}%${p.forever ? ' · Siempre manual' : ''}</p></div>
+          <div class="seg" role="group" aria-label="Modo">${['manual', 'auto_with_veto', 'auto'].map((m) => `<button data-mode="${plat}:${idx}:${m}" aria-pressed="${p.mode === m}" ${p.forever && m !== 'manual' ? 'disabled title="Tipo manual permanente: no puede graduarse"' : ''}>${MODE_LABELS[m]}</button>`).join('')}</div></div>
+          ${p.reco ? `<div class="reco"><div>Recomendación: cambiar a <span class="pill pill-blue">${MODE_LABELS[p.reco.mode]}</span></div><p>${esc(p.reco.why)}</p><small>Basado en ${p.reco.count} decisiones · hoy, 07:12</small><div class="row"><button class="btn btn-primary" data-reco="${plat}:${idx}:apply">Aplicar</button><button class="btn" data-reco="${plat}:${idx}:dismiss">Descartar</button></div></div>` : ''}
+        </div>`).join('')}</section>`;
+      $('[data-view="policies"]').innerHTML = `<div class="aa-ph"><div><h2>Políticas</h2><p>Modo de aprobación por tipo de acción y plataforma</p></div></div>
+        ${sec('google_ads', 'Google Ads', '<span class="plat plat-g"><i>G</i></span>')}${sec('meta_ads', 'Meta Ads', '<span class="plat plat-m"><i>M</i></span>')}`;
+    }
+    function renderSettings() {
+      const prov = [['Google Ads API', 'OK · 212 ms', 'pill-ok'], ['Meta Marketing API', 'OK · 340 ms', 'pill-ok'], ['Claude (Messages API)', 'OK · 1,1 s', 'pill-ok'], ['Generación de imagen', 'OK', 'pill-ok'], ['Vídeo', 'Cuota al 82 %', 'pill-caution'], ['Email de escalado', 'OK', 'pill-ok']];
+      const jobs = [['Revisión diaria', 'Todos los días · 07:00 Madrid', 'daily'], ['Revisión semanal', 'Miércoles · 08:00 Madrid', 'weekly'], ['Reset estratégico mensual', 'Día 1 · 09:00 Madrid', 'monthly'], ['Tick de SLA', 'Cada 15 min', 'sla']];
+      $('[data-view="settings"]').innerHTML = `<div class="aa-ph"><div><h2>Configuración</h2><p>Configuración global de la plataforma y preferencias del dashboard</p></div></div>
+        <span class="eyebrow">Proveedores</span><div class="health" style="margin-top:8px">${prov.map((p) => `<div class="card"><div><b style="font-weight:500">${p[0]}</b></div><span class="pill ${p[2]}">${p[1]}</span></div>`).join('')}</div>
+        <div class="jobs"><span class="eyebrow">Tareas programadas</span><div class="card" style="margin-top:8px">${jobs.map((j) => `<div class="job"><div><b style="font-weight:500">${j[0]}</b><small>${j[1]}</small></div><button class="btn" data-job="${j[2]}">Lanzar ahora</button></div>`).join('')}</div></div>`;
+    }
+
+    // ───────── Render global ─────────
+    function render() {
+      renderNav();
+      $$('.aa-view').forEach((v) => (v.hidden = v.dataset.view !== (S.view === 'clients' ? 'client' : S.view)));
+      if (S.view === 'clients' && !S.client) S.client = CLIENTS[0].slug;
+      ({ panel: renderPanel, approvals: renderApprovals, chat: renderChat, client: renderClient, clients: renderClient, policies: renderPolicies, settings: renderSettings })[S.view]();
+    }
+    function toast(msg) {
+      const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${icon('check')}<span>${esc(msg)}</span>`;
+      $('#toasts').appendChild(t); later(() => t.remove(), 2600);
+    }
+
+    // ───────── Eventos ─────────
+    root.addEventListener('click', (e) => {
+      const el = (s) => e.target.closest(s);
+      let t;
+      if ((t = el('[data-nav]'))) { const v = t.dataset.nav; return go(v === 'clients' ? 'client' : v, v === 'clients' ? { client: S.client || CLIENTS[0].slug } : {}); }
+      if ((t = el('[data-client]'))) return go('client', { client: t.dataset.client });
+      if ((t = el('[data-pend]'))) { S.tab = 'pending'; return go('approvals', { filterClient: t.dataset.pend }); }
+      if ((t = el('[data-link]'))) {
+        const l = t.dataset.link, slug = t.dataset.slug;
+        if (l === 'Chat') { if (clientBy(slug).spend) S.chat.client = slug; return go('chat'); }
+        if (l === 'Campañas') return go('client', { client: slug });
+        return toast(`«${l}» no está incluido en esta demo`);
+      }
+      if ((t = el('[data-tab]'))) { S.tab = t.dataset.tab; return renderApprovals(); }
+      if ((t = el('[data-approve]'))) { e.stopPropagation(); return decide(t.dataset.approve, 'approve'); }
+      if ((t = el('[data-reject]'))) { S.rejecting = t.dataset.reject; S.menu = null; renderApprovals(); return $('.q-reject input')?.focus(); }
+      if ((t = el('[data-cancelreject]'))) { S.rejecting = null; return renderApprovals(); }
+      if ((t = el('[data-drawreject]'))) { S.rejecting = 'drawer'; renderDrawer(); return $('.d-reject input')?.focus(); }
+      if ((t = el('[data-menu]'))) { S.menu = S.menu === t.dataset.menu ? null : t.dataset.menu; renderApprovals(); return $('.menu button')?.focus(); }
+      if ((t = el('[data-discard]'))) return decide(t.dataset.discard, 'discard');
+      if ((t = el('[data-open]'))) return openDrawer(t.dataset.open);
+      if ((t = el('[data-openplan]'))) return openDrawer('plan');
+      if ((t = el('[data-planok]'))) { S.planDone = true; closeDrawer(true); render(); pulseBadge(); return toast('Plan aceptado. El bootstrap prepara la nueva estructura.'); }
+      if ((t = el('[data-close]')) || e.target.id === 'd-overlay') return closeDrawer();
+      if ((t = el('[data-starter]'))) { const s = STARTERS.find((x) => x.key === t.dataset.starter); return ask(s.prompt, script(s.key)); }
+      if ((t = el('[data-newthread]'))) { if (S.chat.busy) return; S.chat.msgs = []; return renderChat(); }
+      if ((t = el('[data-goapprovals]'))) { S.tab = 'pending'; return go('approvals', { filterClient: '' }); }
+      if ((t = el('[data-mode]'))) {
+        const [plat, idx, m] = t.dataset.mode.split(':'); const p = S.policies[plat][+idx];
+        if (p.forever || p.mode === m) return;
+        p.mode = m; delete p.reco; p.veto = m === 'auto_with_veto' ? 24 : null; renderPolicies();
+        return toast(`${p.label || LABELS[p.type]} · ${MODE_LABELS[m]}`);
+      }
+      if ((t = el('[data-reco]'))) {
+        const [plat, idx, act] = t.dataset.reco.split(':'); const p = S.policies[plat][+idx];
+        if (act === 'apply') { p.mode = p.reco.mode; p.veto = 24; toast(`Política actualizada · ${MODE_LABELS[p.mode]} con 24 h de veto`); }
+        delete p.reco; return renderPolicies();
+      }
+      if ((t = el('[data-ctoggle]'))) {
+        const i = t.dataset.ctoggle, pill = $(`[data-cstat="${i}"]`); const on = pill.textContent === 'Activa';
+        pill.textContent = on ? 'Pausada' : 'Activa'; pill.className = 'pill ' + (on ? 'pill-neutral' : 'pill-ok'); t.textContent = on ? 'Reanudar' : 'Pausar';
+        return toast(on ? 'Campaña pausada en Google Ads' : 'Campaña reanudada');
+      }
+      if ((t = el('[data-job]'))) { t.disabled = true; t.innerHTML = '<span class="spin"></span>En cola'; later(() => { t.disabled = false; t.textContent = 'Lanzar ahora'; toast('Tarea completada · 0 propuestas nuevas'); }, 1400); return; }
+      if (S.menu && !el('.menu')) { S.menu = null; renderApprovals(); }
+    });
+    root.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (f.dataset.rejectform) return decide(f.dataset.rejectform, 'reject', f.reason.value.trim());
+      if (f.hasAttribute('data-composer')) {
+        const q = f.q.value.trim(); if (!q) return;
+        const s = STARTERS.find((x) => x.prompt.toLowerCase() === q.toLowerCase() || x.title.toLowerCase() === q.toLowerCase());
+        ask(q, s ? script(s.key) : [{ text: '<p>En esta demo el chat va con guion: prueba uno de los atajos de la portada del chat.</p>' }]);
+      }
+    });
+    root.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.dataset.filter) { S.filters[t.dataset.filter] = t.value; return renderApprovals(); }
+      if (t.hasAttribute('data-group')) { S.group = t.checked; return renderApprovals(); }
+      if (t.hasAttribute('data-chatclient')) { S.chat.client = t.value; if (!S.chat.busy) { S.chat.msgs = []; renderChat(); } }
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (S.menu) { S.menu = null; return renderApprovals(); }
+      if (S.open) return closeDrawer();
+      if (S.navOpen) { S.navOpen = false; root.classList.remove('nav-open'); }
+    });
+    document.getElementById('aa-burger').addEventListener('click', () => { S.navOpen = true; root.classList.add('nav-open'); $('.aa-nav button')?.focus(); });
+    document.getElementById('aa-scrim').addEventListener('click', () => { S.navOpen = false; root.classList.remove('nav-open'); });
+
+    window.demoReset = () => {
+      closeDrawer(true); $$('.toast').forEach((t) => t.remove());
+      init(); render();
+    };
+    init(); render();
+  })();
+  </script>
+</body>
+</html>

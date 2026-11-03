@@ -169,6 +169,10 @@
   filter: contrast(1.1) saturate(0.8) sepia(0.15);
 }
 
+.footer-video-grade {
+  filter: saturate(0.6) sepia(0.2) contrast(1.1);
+}
+
 .hero-role-slot {
   overflow: visible;
 }
@@ -186,33 +190,6 @@
 
 .project-thumb {
   filter: saturate(0.8);
-}
-
-.project-mac-preview {
-  opacity: 0;
-  transform: translate3d(0, 72px, 0) scale(0.96);
-  transform-origin: bottom right;
-  transition:
-    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.group:hover .project-mac-preview,
-.group:focus-within .project-mac-preview {
-  opacity: 1;
-  transform: translate3d(0, -24px, 0) scale(1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .project-mac-preview {
-    transition: opacity 0.2s ease;
-    transform: translate3d(0, -24px, 0);
-  }
-
-  .group:hover .project-mac-preview,
-  .group:focus-within .project-mac-preview {
-    transform: translate3d(0, -24px, 0);
-  }
 }
 
 .project-index {
