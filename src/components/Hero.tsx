@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
 import { gpuTween } from "../lib/gpuMotion";
 import { HERO_GRID_CLASS } from "../utils/heroLayout";
+import Noise from "./Noise";
 
 const ROLES = ["Creativo", "Fullstack", "Fundador", "Académico"];
 const FIRST_NAME_CHARS = "ANDRÉS".split("");
 const LAST_NAME_CHARS = "PIÑEIRO".split("");
-
 function NameLine({ chars, lineKey }: { chars: string[]; lineKey: string }) {
   return (
     <span className="block whitespace-nowrap">
@@ -61,38 +61,50 @@ export default function Hero() {
   }, []);
 
   return (
-    <section id="home" ref={containerRef} className="relative w-full h-screen overflow-hidden">
+    <section
+      id="home"
+      ref={containerRef}
+      className="relative w-full h-screen overflow-hidden"
+    >
       <div className="absolute inset-0 z-0 gpu-media overflow-hidden">
         <video
-          src="/assets/me2.mp4"
           autoPlay
           muted
           loop
           playsInline
-          className="gpu-layer absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 opacity-40 mix-blend-lighten hero-video-grade"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/40 to-bg" />
-        <div className="absolute inset-0 bg-gradient-to-r from-bg/80 via-transparent to-bg/80" />
-        <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] opacity-[0.12] pointer-events-none"
-          style={{
-            background: "radial-gradient(ellipse, hsl(var(--accent)) 0%, transparent 60%)",
-          }}
+          preload="metadata"
+          className="gpu-layer absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 opacity-70"
+          src={`${import.meta.env.BASE_URL}assets/me2.mp4`}
         />
       </div>
 
+      <div className="hero-background-blur" aria-hidden="true" />
+      <Noise
+        opacity={0.07}
+        size={1}
+        fps={0}
+        blendMode="soft-light"
+        contrast={0.2}
+        colored={false}
+        dust={0}
+        scratches={0}
+        scanlines={0}
+        flicker={0}
+        zIndex={6}
+      />
+
       <div className={`relative z-10 h-full grid-rows-4 ${HERO_GRID_CLASS}`}>
         <h1
-          className="col-start-2 col-span-2 row-start-2 self-center justify-self-start text-left heading-xl font-bold text-5xl md:text-7xl lg:text-[7vw] text-text-primary select-none min-w-0"
+          className="hero-text-treatment col-start-1 col-span-4 row-start-1 self-start justify-self-start pt-28 md:pt-32 text-left heading-xl font-bold text-4xl md:text-6xl lg:text-[max(3.75rem,5vw)] text-text-primary select-none min-w-0"
           style={{ perspective: "1000px" }}
         >
           <NameLine chars={FIRST_NAME_CHARS} lineKey="first" />
           <NameLine chars={LAST_NAME_CHARS} lineKey="last" />
         </h1>
 
-        <div className="col-start-4 row-start-3 self-center justify-self-start flex flex-col items-start text-left max-w-md gap-5 md:gap-6">
-          <div className="hero-blur-in text-lg md:text-2xl text-text-primary flex flex-wrap items-center gap-x-3 gap-y-1 overflow-visible">
-            <span className="text-muted shrink-0">Soy</span>
+        <div className="col-start-2 col-span-4 row-start-3 row-span-2 self-end justify-self-end flex flex-col items-end text-right max-w-md pb-10 md:pb-14 gap-5 md:gap-6">
+          <div className="hero-text-treatment hero-blur-in text-lg md:text-2xl text-text-primary flex flex-wrap items-center justify-end gap-x-3 gap-y-1 overflow-visible">
+            <span className="text-text-primary shrink-0">Soy</span>
             <span className="hero-role-slot inline-flex shrink-0 items-center justify-center overflow-visible min-w-[7.5rem] sm:min-w-[8.75rem] md:min-w-[10.5rem] px-1">
               <AnimatePresence mode="wait">
                 <motion.span
@@ -107,18 +119,18 @@ export default function Hero() {
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="text-muted shrink-0">con base en España.</span>
+            <span className="text-text-primary shrink-0">con base en España.</span>
           </div>
 
-          <p className="hero-blur-in body-refined text-sm md:text-base text-muted">
+          <p className="hero-text-treatment hero-blur-in body-refined text-sm md:text-base text-text-primary">
             Diseño interacciones digitales fluidas, prestando atención a los matices que dan vida a los sistemas.
           </p>
 
-          <div className="hero-blur-in flex flex-col sm:flex-row items-start gap-4">
+          <div className="hero-blur-in flex flex-col sm:flex-row items-end sm:items-start gap-4">
             <button className="cursor-interact relative group rounded-full text-sm font-medium px-8 py-4 overflow-hidden transition-transform hover:scale-[1.03] active:scale-[0.98]">
               <span className="absolute inset-0 accent-gradient" />
               <span className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
-              <span className="relative z-10 text-white flex items-center gap-2">
+              <span className="hero-text-treatment relative z-10 text-white flex items-center gap-2">
                 Ver proyectos
                 <span className="gpu-layer inline-flex transition-transform duration-300 group-hover:translate-x-1">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
@@ -135,7 +147,7 @@ export default function Hero() {
             </button>
 
             <button className="cursor-interact relative group rounded-full text-sm font-medium px-8 py-4 border border-stroke/60 bg-surface/30 backdrop-blur-sm text-text-primary transition-all hover:scale-[1.03] hover:border-accent/40 active:scale-[0.98]">
-              <span className="relative z-10 flex items-center gap-2">
+              <span className="hero-text-treatment relative z-10 flex items-center gap-2">
                 Contactar
                 <span className="gpu-layer inline-block w-1.5 h-1.5 rounded-full bg-accent animate-pulse-glow" />
               </span>
@@ -144,7 +156,6 @@ export default function Hero() {
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-stroke to-transparent z-10" />
     </section>
   );
 }

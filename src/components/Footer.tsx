@@ -53,11 +53,9 @@ export default function Footer() {
         <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-bg to-transparent" />
       </div>
 
-      <div className="relative z-10 flex flex-col items-center max-w-[1400px] mx-auto">
-        <div className="editorial-divider w-[calc(100%-3rem)] mb-16 md:mb-20 mx-6" />
-
+      <div className="relative z-10 flex flex-col items-center max-w-[1200px] mx-auto">
         <div className="text-center mb-28 px-4">
-          <h2 className="heading-lg text-4xl md:text-6xl lg:text-7xl text-text-primary mb-10 overflow-visible leading-[1.05]">
+          <h2 className="text-grain heading-lg text-4xl md:text-6xl lg:text-7xl text-text-primary mb-10 overflow-visible leading-[1.05]">
             ¿Tienes un proyecto en <span className="text-highlight accent-text">mente</span>?
           </h2>
           <div className="inline-block relative group cursor-interact">
@@ -73,7 +71,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="w-full px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-8 text-sm">
+        <div className="w-full px-6 md:px-10 lg:px-16 flex flex-col md:flex-row items-center justify-between gap-8 text-sm">
           <div className="flex items-center gap-8">
             {SOCIAL_LINKS.map((link) => (
               <a

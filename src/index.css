@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
 @import "tailwindcss";
 
 @font-face {
@@ -13,10 +12,23 @@
   font-display: swap;
 }
 
+/* Tipografía principal: Block Berthold Regular (autoalojada). */
+@font-face {
+  font-family: 'Block Berthold';
+  src:
+    local('Block Berthold'),
+    local('Block Berthold Regular'),
+    local('BlockBE-Regular'),
+    url('/fonts/BlockBerthold-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
-  --font-display: 'Great Vibes', cursive;
-  --font-heading: 'Europa Grotesk SH', var(--font-body);
+  --font-body: 'Block Berthold', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+  --font-display: 'Block Berthold', var(--font-body);
+  --font-heading: 'Block Berthold', var(--font-body);
 
   --color-bg: hsl(var(--bg));
   --color-surface: hsl(var(--surface));
@@ -41,13 +53,13 @@
     --text: 38 25% 92%;
     --muted: 25 12% 65%;
     --stroke: 25 6% 15%;
-    --accent: 142 62% 48%;
-    --accent-warm: 155 68% 38%;
-    --accent-deep: 160 58% 30%;
+    --accent: 202 27% 43%;
+    --accent-warm: 198 38% 58%;
+    --accent-deep: 211 46% 25%;
   }
 
   html {
-    overscroll-behavior: none;
+    overscroll-behavior-x: none;
   }
 
   html.lenis,
@@ -64,6 +76,7 @@
     color: var(--color-text-primary);
     font-family: var(--font-body);
     font-weight: 400;
+    font-synthesis-weight: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -76,7 +89,7 @@
   h5,
   h6 {
     font-family: var(--font-heading);
-    font-weight: 700;
+    font-weight: 400;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -119,7 +132,7 @@
 }
 
 @utility accent-text {
-  background: linear-gradient(135deg, hsl(142 62% 55%) 0%, hsl(155 68% 44%) 100%);
+  background: linear-gradient(135deg, hsl(202 34% 56%) 0%, hsl(198 42% 68%) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -165,8 +178,18 @@
   }
 }
 
-.hero-video-grade {
-  filter: contrast(1.1) saturate(0.8) sepia(0.15);
+.hero-background-blur {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.hero-text-treatment,
+.text-grain {
+  filter: url(#hero-text-finish);
 }
 
 .footer-video-grade {
@@ -199,7 +222,7 @@
   flex-shrink: 0;
   height: 4rem;
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   font-size: 4.5rem;
   line-height: 0.72;
@@ -292,24 +315,23 @@
   font-weight: 400;
 }
 
-/* Great Vibes no tolera background-clip:text — recorta trazos curvos */
+/* El acento conserva color y caja, pero ya no necesita el tamaño de script. */
 .text-highlight.accent-text {
   display: inline-block;
   overflow: visible;
-  padding-inline: 0.1em 0.5em;
-  font-size: 1.55em;
+  font-size: 1em;
   color: hsl(var(--accent));
   background: none;
   -webkit-text-fill-color: currentColor;
   background-clip: unset;
   -webkit-background-clip: unset;
-  line-height: 0.95;
-  vertical-align: middle;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 
 .hero-role-word.text-highlight {
-  font-size: 1.55em;
-  vertical-align: middle;
+  font-size: 1em;
+  vertical-align: baseline;
 }
 
 .body-refined {
@@ -318,7 +340,7 @@
 }
 
 .caption-editorial {
-  font-weight: 500;
+  font-weight: 400;
   font-size: 11px;
   text-transform: uppercase;
   color: hsl(var(--muted));
@@ -346,4 +368,19 @@
 
 .link-underline:hover::after {
   transform: scaleX(1);
+}
+
+/*
+ * Block Berthold solo tiene Regular: anulamos los pesos sintéticos (y las
+ * utilidades de Tailwind) para que el navegador no falsifique la negrita.
+ * Va sin @layer para tener prioridad sobre las utilidades.
+ */
+strong,
+b,
+.font-medium,
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 400;
 }

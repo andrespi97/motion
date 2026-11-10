@@ -1,8 +1,14 @@
 import { motion } from "framer-motion";
-import { ArrowRight, FileText, Megaphone, MessageCircle, Phone, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  ChartNoAxesCombined,
+  MessagesSquare,
+  PhoneCall,
+  ScanText,
+  type LucideIcon,
+} from "lucide-react";
 
 const DEMO_BASE = `${import.meta.env.BASE_URL}demos`;
-const PROJECT_THUMB = "size-16 md:size-20 shrink-0";
 
 type PortfolioProject = {
   title: string;
@@ -14,6 +20,7 @@ type PortfolioProject = {
   stack: string;
   accent: string;
   icon: LucideIcon;
+  previewImage: string;
 };
 
 const PROJECTS: PortfolioProject[] = [
@@ -27,7 +34,8 @@ const PROJECTS: PortfolioProject[] = [
       "Procesa facturas y tickets, valida los datos fiscales y prepara cada compra para su creación en el ERP.",
     stack: "Document AI · Node.js · React · PostgreSQL",
     accent: "#5F96F9",
-    icon: FileText,
+    icon: ScanText,
+    previewImage: `${import.meta.env.BASE_URL}assets/projects/escaner-preview.png`,
   },
   {
     title: "Sara · asistente IA",
@@ -39,7 +47,8 @@ const PROJECTS: PortfolioProject[] = [
       "Consulta la ayuda de Sygna para responder preguntas y deriva la conversación a una persona cuando hace falta.",
     stack: "RAG · Qdrant · Tool calling · Socket.IO",
     accent: "#7866F2",
-    icon: MessageCircle,
+    icon: MessagesSquare,
+    previewImage: `${import.meta.env.BASE_URL}assets/projects/sara-preview.png`,
   },
   {
     title: "Charlador",
@@ -50,8 +59,9 @@ const PROJECTS: PortfolioProject[] = [
     description:
       "Atiende llamadas de un restaurante, entiende español natural y gestiona reservas en tiempo real.",
     stack: "ElevenLabs · Twilio · FastAPI · Gemini",
-    accent: "#3FB950",
-    icon: Phone,
+    accent: "#3FC79E",
+    icon: PhoneCall,
+    previewImage: `${import.meta.env.BASE_URL}assets/projects/charlador-preview.png`,
   },
   {
     title: "Agency Ads",
@@ -63,7 +73,8 @@ const PROJECTS: PortfolioProject[] = [
       "Revisa cuentas de Google y Meta Ads, propone cambios y deja la decisión de ejecución en manos de una persona.",
     stack: "Claude · Next.js · FastAPI · Supabase",
     accent: "#3E79EA",
-    icon: Megaphone,
+    icon: ChartNoAxesCombined,
+    previewImage: `${import.meta.env.BASE_URL}assets/projects/agency-ads-preview.png`,
   },
 ];
 
@@ -71,8 +82,6 @@ export default function RecentProjects() {
   return (
     <section id="work" className="bg-bg py-20 md:py-32 overflow-visible">
       <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16 overflow-visible">
-        <div className="editorial-divider mb-16 md:mb-20" />
-
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -80,17 +89,9 @@ export default function RecentProjects() {
           viewport={{ once: true, margin: "-100px" }}
           className="mb-14 md:mb-20 max-w-2xl"
         >
-          <div className="flex items-center gap-5 mb-7">
-            <div className="editorial-line" />
-            <span className="caption-editorial">Proyectos</span>
-          </div>
-          <h2 className="heading-lg text-4xl md:text-5xl lg:text-7xl text-text-primary mb-5">
-            Demos <span className="text-highlight accent-text">interactivas</span>
+          <h2 className="hero-text-treatment heading-lg text-4xl md:text-5xl lg:text-7xl text-text-primary">
+            Mis <span className="text-highlight accent-text">proyectos</span>
           </h2>
-          <p className="body-refined text-muted text-sm md:text-base">
-            Prototipos con datos ficticios para explorar cómo funcionan los
-            productos y las decisiones técnicas detrás de cada uno.
-          </p>
         </motion.div>
 
         <div className="flex flex-col overflow-visible">
@@ -109,34 +110,32 @@ export default function RecentProjects() {
                 viewport={{ once: true }}
                 className="gpu-layer group relative flex items-start sm:items-center gap-4 sm:gap-6 md:gap-8 py-7 md:py-9 border-b border-stroke/30 hover:border-accent/20 transition-colors cursor-interact overflow-visible"
               >
-                <div className="flex flex-1 min-w-0 items-start sm:items-center gap-4 sm:gap-5 md:gap-6">
-                  <div className="flex items-center gap-4 sm:gap-5 md:gap-6 shrink-0 pt-1 sm:pt-0">
-                    <span className="project-index select-none text-muted group-hover:text-accent transition-colors duration-300">
-                      {project.number}
-                    </span>
+                <div className="flex flex-1 min-w-0 items-center gap-4 sm:gap-5 md:gap-6">
+                  <span className="project-index select-none text-muted group-hover:text-accent transition-colors duration-300">
+                    {project.number}
+                  </span>
 
-                    <div
-                      className={`gpu-layer grid place-items-center overflow-hidden rounded-2xl border border-stroke/30 group-hover:border-accent/30 transition-all group-hover:scale-105 ${PROJECT_THUMB}`}
-                      style={{ color: project.accent, backgroundColor: `${project.accent}1A` }}
-                    >
-                      <Icon aria-hidden="true" className="size-7 md:size-8" strokeWidth={1.6} />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-center min-w-0 flex-1 gap-2.5 md:gap-3">
-                    <div>
+                  <div className="flex flex-col min-w-0 flex-1 gap-2.5 md:gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-5 md:size-6 shrink-0 opacity-75 group-hover:opacity-100 transition-opacity"
+                        strokeWidth={1.5}
+                        style={{ color: project.accent }}
+                      />
                       <h3 className="heading-md text-lg md:text-xl lg:text-2xl text-text-primary group-hover:accent-text transition-all duration-300">
                         {project.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2">
-                        <span className="caption-editorial text-[10px]">{project.category}</span>
-                        <span className="w-1 h-1 rounded-full bg-accent/40 hidden sm:block" />
-                        <span className="caption-editorial text-[10px]">{project.year}</span>
-                        <span className="w-1 h-1 rounded-full bg-accent/40 hidden sm:block" />
-                        <span className="caption-editorial text-[10px] text-accent/80">
-                          {project.stack}
-                        </span>
-                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <span className="caption-editorial text-[10px]">{project.category}</span>
+                      <span className="w-1 h-1 rounded-full bg-accent/40 hidden sm:block" />
+                      <span className="caption-editorial text-[10px]">{project.year}</span>
+                      <span className="w-1 h-1 rounded-full bg-accent/40 hidden sm:block" />
+                      <span className="caption-editorial text-[10px] text-accent/80">
+                        {project.stack}
+                      </span>
                     </div>
 
                     <p className="body-refined text-muted text-sm md:text-[0.9375rem] leading-relaxed max-w-2xl">
@@ -149,13 +148,20 @@ export default function RecentProjects() {
                   <ArrowRight className="w-4 h-4 text-text-primary/70 -rotate-45 group-hover:rotate-0 group-hover:text-white transition-all duration-300" />
                 </div>
 
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-16 top-1/2 z-20 hidden w-80 -translate-y-1/2 translate-x-2 overflow-hidden rounded-2xl border border-stroke/50 bg-bg/95 p-1 opacity-0 shadow-2xl backdrop-blur-xl transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 lg:block"
+                >
+                  <img src={project.previewImage} alt="" className="block max-h-56 w-full rounded-xl object-contain" />
+                </div>
+
                 <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-accent/60 to-transparent group-hover:w-full transition-all duration-700" />
               </motion.a>
             );
           })}
         </div>
 
-        <p className="caption-editorial text-[10px] mt-6 text-muted/80">
+        <p className="caption-editorial mt-6 text-muted/80">
           Todas las demos utilizan datos ficticios y no se conectan a sistemas reales.
         </p>
       </div>

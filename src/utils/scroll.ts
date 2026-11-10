@@ -1,6 +1,6 @@
 import type Lenis from "lenis";
 
-export const NAV_SECTIONS = ["home", "work", "architecture", "articles"] as const;
+export const NAV_SECTIONS = ["home", "work", "architecture"] as const;
 export type NavSectionId = (typeof NAV_SECTIONS)[number];
 export type ScrollTargetId = NavSectionId | "contact";
 

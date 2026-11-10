@@ -36,11 +36,11 @@ export default function FeaturedArticles() {
               <div className="editorial-line" />
               <span className="caption-editorial">Escritura</span>
             </div>
-            <h2 className="heading-lg text-4xl md:text-5xl lg:text-7xl text-text-primary mb-5">
+            <h2 className="text-grain heading-lg text-4xl md:text-5xl lg:text-7xl text-text-primary mb-5">
               Artículos{" "}
               <span className="text-highlight accent-text">destacados</span>
             </h2>
-            <p className="body-refined text-muted text-sm md:text-base max-w-md">
+            <p className="text-grain body-refined text-muted text-sm md:text-base max-w-md">
               Sobre diseño, ingeniería y los espacios que hay entre ambos.
             </p>
           </div>

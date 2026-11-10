@@ -62,7 +62,6 @@ export default function ArchitectureSection() {
     <section id="architecture" className="arch-section">
       <div className="arch">
         <header className="arch-head">
-          <p className="eyebrow">Caso técnico · Sara en Sygna</p>
           <h2>{project.name}</h2>
           <p className="lead">{project.tagline}</p>
           {PROJECTS.length > 1 && (
