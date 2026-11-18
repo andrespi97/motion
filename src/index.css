@@ -178,18 +178,21 @@
   }
 }
 
-.hero-background-blur {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+/* Desenfoque aplicado al propio vídeo (mucho más barato que un backdrop-filter
+   a pantalla completa que debe releer el fondo en cada frame). */
+.hero-video-blur {
+  filter: blur(2px);
 }
 
 .hero-text-treatment,
 .text-grain {
   filter: url(#hero-text-finish);
+}
+
+/* Durante la intro de los caracteres el filtro SVG se recalcula en cada frame:
+   se deja fuera hasta que la animación termina. */
+.hero-name-intro {
+  filter: none;
 }
 
 .footer-video-grade {

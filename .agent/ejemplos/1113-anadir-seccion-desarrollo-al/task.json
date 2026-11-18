@@ -1,0 +1,18 @@
+{
+  "puntuacion": 0,
+  "nivel": "rapido",
+  "modelo": "composer-2.5-fast",
+  "verificador": "gpt-5.3-codex",
+  "motivos": [
+    "base 1",
+    "solo-docs -1"
+  ],
+  "id": "1113-anadir-seccion-desarrollo-al",
+  "titulo": "Añadir sección Desarrollo al README",
+  "issue": null,
+  "url": null,
+  "rama": "task/1113-anadir-seccion-desarrollo-al",
+  "worktree": "/Users/brainbracket/Proyectos/motion-tasks/1113-anadir-seccion-desarrollo-al",
+  "base": "796a7f8c3877993b28fe9ba002f8b62ada6e1aaf",
+  "creada": "2026-11-13T09:58:29.456Z"
+}

@@ -29,3 +29,6 @@ dist-ssr
 .skills/
 skills-lock.json
 **/skills-lock.json
+
+# Orquestador de tareas (.agent/)
+.tasks/

@@ -108,7 +108,7 @@ export default function RecentProjects() {
                 whileInView={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 viewport={{ once: true }}
-                className="gpu-layer group relative flex items-start sm:items-center gap-4 sm:gap-6 md:gap-8 py-7 md:py-9 border-b border-stroke/30 hover:border-accent/20 transition-colors cursor-interact overflow-visible"
+                className="group relative flex items-start sm:items-center gap-4 sm:gap-6 md:gap-8 py-7 md:py-9 border-b border-stroke/30 hover:border-accent/20 transition-colors cursor-interact overflow-visible"
               >
                 <div className="flex flex-1 min-w-0 items-center gap-4 sm:gap-5 md:gap-6">
                   <span className="project-index select-none text-muted group-hover:text-accent transition-colors duration-300">
@@ -123,7 +123,7 @@ export default function RecentProjects() {
                         strokeWidth={1.5}
                         style={{ color: project.accent }}
                       />
-                      <h3 className="heading-md text-lg md:text-xl lg:text-2xl text-text-primary group-hover:accent-text transition-all duration-300">
+                      <h3 className="heading-md text-lg md:text-xl lg:text-2xl text-text-primary group-hover:accent-text transition-colors duration-300">
                         {project.title}
                       </h3>
                     </div>
@@ -144,18 +144,25 @@ export default function RecentProjects() {
                   </div>
                 </div>
 
-                <div className="relative z-10 hidden sm:flex w-11 h-11 rounded-full border border-stroke/30 items-center justify-center shrink-0 mt-1 sm:mt-0 group-hover:bg-accent group-hover:border-accent transition-all duration-400">
+                <div className="relative z-10 hidden sm:flex w-11 h-11 rounded-full border border-stroke/30 items-center justify-center shrink-0 mt-1 sm:mt-0 group-hover:bg-accent group-hover:border-accent transition-colors duration-300">
                   <ArrowRight className="w-4 h-4 text-text-primary/70 -rotate-45 group-hover:rotate-0 group-hover:text-white transition-all duration-300" />
                 </div>
 
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-16 top-1/2 z-20 hidden w-80 -translate-y-1/2 translate-x-2 overflow-hidden rounded-2xl border border-stroke/50 bg-bg/95 p-1 opacity-0 shadow-2xl backdrop-blur-xl transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 lg:block"
+                  className="pointer-events-none absolute right-16 top-1/2 z-20 hidden w-80 -translate-y-1/2 translate-x-2 overflow-hidden rounded-2xl border border-stroke/50 bg-bg/95 p-1 opacity-0 shadow-2xl transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 lg:block"
                 >
-                  <img src={project.previewImage} alt="" className="block max-h-56 w-full rounded-xl object-contain" />
+                  <img
+                    src={project.previewImage}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
+                    className="block max-h-56 w-full rounded-xl object-contain"
+                  />
                 </div>
 
-                <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-accent/60 to-transparent group-hover:w-full transition-all duration-700" />
+                <div className="absolute bottom-0 left-0 w-full h-px origin-left scale-x-0 bg-gradient-to-r from-accent/60 to-transparent group-hover:scale-x-100 transition-transform duration-700" />
               </motion.a>
             );
           })}

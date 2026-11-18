@@ -260,7 +260,7 @@ const Noise = ({
 
   useEffect(() => {
     wakeRef.current?.();
-  });
+  }, [opacity, size, fps, blendMode, contrast, colored, dust, scratches, scanlines, flicker]);
 
   return (
     <div
@@ -278,7 +278,11 @@ const Noise = ({
           backgroundSize: `${TILE * settings.size}px ${TILE * settings.size}px`
         }}
       />
-      <canvas ref={dustRef} className="noise__dust" />
+      <canvas
+        ref={dustRef}
+        className="noise__dust"
+        style={{ display: settings.dust > 0 || settings.scratches > 0 ? undefined : 'none' }}
+      />
       {scanlines > 0 && (
         <div ref={linesRef} className="noise__lines" style={{ opacity: clamp(scanlines, 0, 1), mixBlendMode: blend }} />
       )}

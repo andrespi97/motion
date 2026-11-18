@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+index 7dbf7eb..d10605f 100644
+--- a/README.md
++++ b/README.md
+@@ -71,3 +71,10 @@ export default defineConfig([
+   },
+ ])
+ ```
++
++## Desarrollo
++
++```bash
++npm install
++npm run dev
++```

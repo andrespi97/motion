@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 const SOCIAL_LINKS = [
@@ -6,40 +6,91 @@ const SOCIAL_LINKS = [
   { name: "GitHub", href: "#" },
 ];
 
+/** Safari/iOS reproduce HLS de forma nativa; el resto (Chrome, Firefox…) necesita hls.js. */
+function isSafariWithNativeHls(video: HTMLVideoElement) {
+  const ua = navigator.userAgent;
+  const isSafari = /safari/i.test(ua) && !/chrome|chromium|edg|crios|fxios/i.test(ua);
+  return isSafari && !!video.canPlayType("application/vnd.apple.mpegurl");
+}
+
 export default function Footer() {
+  const footerRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoReady, setVideoReady] = useState(false);
+
+  // Cargar hls.js y el stream al acercarse al footer, no durante la carga inicial.
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVideoReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
+    if (!videoReady) return;
+
     const video = videoRef.current;
     if (!video) return;
 
     const videoSrc =
       "https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8";
 
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = videoSrc;
-      return;
-    }
-
     let cancelled = false;
     let hlsInstance: import("hls.js").default | null = null;
 
-    void import("hls.js").then(({ default: Hls }) => {
-      if (cancelled || !videoRef.current || !Hls.isSupported()) return;
+    // Fuera de pantalla el vídeo se pausa: no decodifica ni compite por GPU.
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0 },
+    );
+    visibility.observe(video);
 
-      hlsInstance = new Hls();
-      hlsInstance.loadSource(videoSrc);
-      hlsInstance.attachMedia(videoRef.current);
-    });
+    if (isSafariWithNativeHls(video)) {
+      video.src = videoSrc;
+    } else {
+      void import("hls.js").then(({ default: Hls }) => {
+        if (cancelled) return;
+
+        if (Hls.isSupported()) {
+          hlsInstance = new Hls();
+          hlsInstance.loadSource(videoSrc);
+          hlsInstance.attachMedia(video);
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = videoSrc;
+        }
+      });
+    }
 
     return () => {
       cancelled = true;
+      visibility.disconnect();
+      video.pause();
       hlsInstance?.destroy();
     };
-  }, []);
+  }, [videoReady]);
 
   return (
-    <footer id="contact" className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-x-clip">
+    <footer
+      ref={footerRef}
+      id="contact"
+      className="relative bg-bg pt-20 md:pt-28 pb-8 md:pb-12 overflow-x-clip"
+    >
       <div className="absolute inset-0 z-0 gpu-media overflow-hidden pointer-events-none">
         <video
           ref={videoRef}
@@ -47,6 +98,7 @@ export default function Footer() {
           muted
           loop
           playsInline
+          preload="none"
           className="gpu-layer footer-video-grade absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
         />
         <div className="absolute inset-0 bg-black/70" />

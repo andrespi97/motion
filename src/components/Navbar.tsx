@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { useLenis } from "lenis/react";
 import { cn } from "../utils";
 import {
-  getActiveSectionIndex,
+  getActiveSectionIndexFromTops,
+  getSectionTops,
   scrollToSection,
   type NavSectionId,
 } from "../utils/scroll";
@@ -22,31 +23,77 @@ export default function Navbar() {
 
   const lenis = useLenis();
 
+  const topsRef = useRef<number[]>([]);
+  const stateRef = useRef({ scrolled: false, active: 0 });
+  const refreshRef = useRef(0);
+
+  /** Recalcula las posiciones fuera del frame de scroll (resize, fuentes, secciones lazy). */
+  const refreshTops = useCallback(() => {
+    if (refreshRef.current) return;
+    refreshRef.current = requestAnimationFrame(() => {
+      refreshRef.current = 0;
+      topsRef.current = getSectionTops();
+    });
+  }, []);
+
+  const sync = useCallback((scrollY: number) => {
+    if (topsRef.current.length === 0) topsRef.current = getSectionTops();
+
+    const prev = stateRef.current;
+    const nextScrolled = scrollY > 80;
+    const nextActive = getActiveSectionIndexFromTops(scrollY, topsRef.current);
+
+    if (nextScrolled !== prev.scrolled) {
+      prev.scrolled = nextScrolled;
+      setScrolled(nextScrolled);
+    }
+    if (nextActive !== prev.active) {
+      prev.active = nextActive;
+      setActiveIndex(nextActive);
+    }
+  }, []);
+
   const goToSection = useCallback(
     (section: NavSectionId, index: number) => {
       setActiveIndex(index);
+      stateRef.current.active = index;
       scrollToSection(section, lenis);
     },
     [lenis],
   );
 
   useLenis((instance) => {
-    setScrolled(instance.scroll > 80);
-    setActiveIndex(getActiveSectionIndex(instance.scroll));
+    sync(instance.scroll);
   });
 
   useEffect(() => {
     if (lenis) return;
 
     const handleScroll = () => {
-      setScrolled(window.scrollY > 80);
-      setActiveIndex(getActiveSectionIndex(window.scrollY));
+      sync(window.scrollY);
     };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lenis]);
+  }, [lenis, sync]);
+
+  useEffect(() => {
+    refreshTops();
+    void document.fonts?.ready.then(refreshTops);
+
+    // Las secciones lazy (arquitectura) y el cambio de alturas del layout
+    // mueven los offsets: se recalculan solo cuando el documento cambia.
+    const observer = new ResizeObserver(refreshTops);
+    observer.observe(document.body);
+    window.addEventListener("resize", refreshTops, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", refreshTops);
+      if (refreshRef.current) cancelAnimationFrame(refreshRef.current);
+    };
+  }, [refreshTops]);
 
   return (
     <motion.nav

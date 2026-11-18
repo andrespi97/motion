@@ -143,7 +143,6 @@ function PieceView({ piece, hl, ids, onHover, onToggle, onKeyDown }: PieceProps)
     <g
       className={cn('blk', stateClass(hl, node.id))}
       style={{ '--c': `var(--r-${node.role})` } as CSSProperties}
-      filter={`url(#${ids.grain})`}
       tabIndex={0}
       role="button"
       aria-label={`${node.name}: ${node.sub}`}
@@ -154,12 +153,16 @@ function PieceView({ piece, hl, ids, onHover, onToggle, onKeyDown }: PieceProps)
       onClick={() => onToggle(node.id)}
       onKeyDown={e => onKeyDown(e, node.id)}
     >
-      {piece.faces.map(f => (
-        <g key={f.kind}>
-          <path className={f.kind} d={f.d} />
-          {f.kind !== 'top' && <path className="hatch" d={f.d} fill={`url(#${f.kind === 'lf' ? ids.hatch : ids.dense})`} />}
-        </g>
-      ))}
+      {/* El filtro vive en un grupo interno estático: al elevar el bloque en
+          hover se reutiliza el raster del grano en vez de recalcularlo. */}
+      <g filter={`url(#${ids.grain})`}>
+        {piece.faces.map(f => (
+          <g key={f.kind}>
+            <path className={f.kind} d={f.d} />
+            {f.kind !== 'top' && <path className="hatch" d={f.d} fill={`url(#${f.kind === 'lf' ? ids.hatch : ids.dense})`} />}
+          </g>
+        ))}
+      </g>
     </g>
   )
 }
@@ -185,6 +188,8 @@ function useEdgeParticles(svgRef: RefObject<SVGSVGElement | null>, key: string) 
       const path = g.querySelector('path')!
       return { path, len: path.getTotalLength(), dots: [...g.querySelectorAll('circle')] }
     })
+    // Sin aristas activas no hay nada que animar: evita un rAF permanente.
+    if (tracks.length === 0) return
     let frame = 0, visible = true
     const tick = (now: number) => {
       for (const { path, len, dots } of tracks) {

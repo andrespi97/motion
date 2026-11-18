@@ -1,0 +1,60 @@
+# Router de complejidad → nivel → modelo de cursor-agent.
+# Los nombres de modelo salen de `cursor-agent models` (13/11/2026).
+# Puntuación = base + suma de reglas que coinciden.
+#   puntuación < umbrales.medio   → rapido
+#   puntuación < umbrales.fuerte  → medio
+#   resto                         → fuerte
+
+base: 1
+umbrales:
+  medio: 3
+  fuerte: 6
+
+niveles:
+  rapido:
+    modelo: auto
+    descripcion: docs, textos, cambios de un archivo
+  medio:
+    modelo: composer-2.5
+    descripcion: features normales, varios componentes
+  fuerte:
+    modelo: grok-4.7-medium
+    descripcion: arquitectura, datos, seguridad, refactors grandes
+
+# El verificador siempre usa un modelo distinto al implementador.
+# Si coincidiera, se usa `alternativo`.
+verificador:
+  modelo: claude-haiku-5-5-low
+  alternativo: claude-haiku-5-5-medium
+
+# patron: regex (sin distinguir mayúsculas) sobre título + cuerpo.
+# etiquetas: etiquetas de la issue de GitHub.
+# minCaracteres: longitud mínima del texto.
+reglas:
+  - nombre: datos-o-migracion
+    patron: "migraci[oó]n|schema|base de datos|supabase|\\bsql\\b"
+    puntos: 4
+  - nombre: seguridad
+    patron: "auth|login|token|secret|permis|seguridad"
+    puntos: 4
+  - nombre: arquitectura
+    patron: "refactor|arquitectura|router|estado global|reestructur"
+    puntos: 3
+  - nombre: multi-archivo
+    patron: "varios archivos|todas las p[aá]ginas|toda la app|global"
+    puntos: 2
+  - nombre: animacion-o-layout
+    patron: "animaci|gsap|framer|scroll|layout|responsive"
+    puntos: 1
+  - nombre: ui
+    patron: "componente|navbar|hero|footer|estilo|css"
+    puntos: 1
+  - nombre: bug
+    etiquetas: [bug]
+    puntos: 1
+  - nombre: texto-largo
+    minCaracteres: 800
+    puntos: 2
+  - nombre: solo-docs
+    patron: "readme|documenta|typo|errata|comentario"
+    puntos: -1

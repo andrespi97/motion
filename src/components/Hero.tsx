@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
 import { gpuTween } from "../lib/gpuMotion";
@@ -8,7 +8,7 @@ import Noise from "./Noise";
 const ROLES = ["Creativo", "Fullstack", "Fundador", "Académico"];
 const FIRST_NAME_CHARS = "ANDRÉS".split("");
 const LAST_NAME_CHARS = "PIÑEIRO".split("");
-function NameLine({ chars, lineKey }: { chars: string[]; lineKey: string }) {
+const NameLine = memo(function NameLine({ chars, lineKey }: { chars: string[]; lineKey: string }) {
   return (
     <span className="block whitespace-nowrap">
       {chars.map((char, i) => (
@@ -18,22 +18,70 @@ function NameLine({ chars, lineKey }: { chars: string[]; lineKey: string }) {
       ))}
     </span>
   );
-}
+});
 
 export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [roleIndex, setRoleIndex] = useState(0);
 
+  // El ciclo de palabras y el vídeo solo se animan con el héroe en pantalla:
+  // fuera de la vista no hay renders, decodificación ni GPU de fondo.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setRoleIndex((prev) => (prev + 1) % ROLES.length);
-    }, 2200);
-    return () => clearInterval(interval);
+    const section = containerRef.current;
+    const video = videoRef.current;
+    if (!section) return;
+
+    let roleTimer: number | undefined;
+    const startRoles = () => {
+      roleTimer ??= window.setInterval(() => {
+        setRoleIndex((prev) => (prev + 1) % ROLES.length);
+      }, 2200);
+    };
+    const stopRoles = () => {
+      if (roleTimer !== undefined) {
+        clearInterval(roleTimer);
+        roleTimer = undefined;
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          startRoles();
+          if (video) void video.play().catch(() => {});
+        } else {
+          stopRoles();
+          video?.pause();
+        }
+      },
+      { threshold: 0 },
+    );
+    observer.observe(section);
+
+    return () => {
+      observer.disconnect();
+      stopRoles();
+    };
   }, []);
 
   useEffect(() => {
+    const heading = containerRef.current?.querySelector<HTMLElement>(".hero-name");
+
+    // Con movimiento reducido no hay intro: el grano queda aplicado desde el inicio.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // El filtro de grano de la tipografía re-ejecuta feTurbulence por cada
+    // frame de la intro; se aplica cuando la animación de los caracteres acaba.
+    heading?.classList.add("hero-name-intro");
+
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out", ...gpuTween } });
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.out", ...gpuTween },
+        onComplete: () => {
+          requestAnimationFrame(() => heading?.classList.remove("hero-name-intro"));
+        },
+      });
 
       tl.fromTo(
         ".hero-blur-in",
@@ -57,28 +105,16 @@ export default function Hero() {
       );
     }, containerRef);
 
-    return () => ctx.revert();
+    return () => {
+      heading?.classList.remove("hero-name-intro");
+      ctx.revert();
+    };
   }, []);
 
-  return (
-    <section
-      id="home"
-      ref={containerRef}
-      className="relative w-full h-screen overflow-hidden"
-    >
-      <div className="absolute inset-0 z-0 gpu-media overflow-hidden">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className="gpu-layer absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 opacity-70"
-          src={`${import.meta.env.BASE_URL}assets/me2.mp4`}
-        />
-      </div>
-
-      <div className="hero-background-blur" aria-hidden="true" />
+  // El grano es estático (fps 0): se memoiza para no recrear sus props ni
+  // volver a montar el canvas en cada ciclo de la palabra del héroe.
+  const noise = useMemo(
+    () => (
       <Noise
         opacity={0.07}
         size={1}
@@ -92,10 +128,35 @@ export default function Hero() {
         flicker={0}
         zIndex={6}
       />
+    ),
+    [],
+  );
+
+  return (
+    <section
+      id="home"
+      ref={containerRef}
+      className="relative w-full h-screen overflow-hidden"
+    >
+      <div className="absolute inset-0 z-0 gpu-media overflow-hidden">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster={`${import.meta.env.BASE_URL}assets/me2-poster.jpg`}
+          className="hero-video-blur gpu-layer absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-[1.02] opacity-70"
+          src={`${import.meta.env.BASE_URL}assets/me2.mp4`}
+        />
+      </div>
+
+      {noise}
 
       <div className={`relative z-10 h-full grid-rows-4 ${HERO_GRID_CLASS}`}>
         <h1
-          className="hero-text-treatment col-start-1 col-span-4 row-start-1 self-start justify-self-start pt-28 md:pt-32 text-left heading-xl font-bold text-4xl md:text-6xl lg:text-[max(3.75rem,5vw)] text-text-primary select-none min-w-0"
+          className="hero-name hero-text-treatment col-start-1 col-span-4 row-start-1 self-start justify-self-start pt-28 md:pt-32 text-left heading-xl font-bold text-4xl md:text-6xl lg:text-[max(3.75rem,5vw)] text-text-primary select-none min-w-0"
           style={{ perspective: "1000px" }}
         >
           <NameLine chars={FIRST_NAME_CHARS} lineKey="first" />
@@ -103,8 +164,8 @@ export default function Hero() {
         </h1>
 
         <div className="col-start-2 col-span-4 row-start-3 row-span-2 self-end justify-self-end flex flex-col items-end text-right max-w-md pb-10 md:pb-14 gap-5 md:gap-6">
-          <div className="hero-text-treatment hero-blur-in text-lg md:text-2xl text-text-primary flex flex-wrap items-center justify-end gap-x-3 gap-y-1 overflow-visible">
-            <span className="text-text-primary shrink-0">Soy</span>
+          <div className="hero-blur-in text-lg md:text-2xl text-text-primary flex flex-wrap items-center justify-end gap-x-3 gap-y-1 overflow-visible">
+            <span className="hero-text-treatment text-text-primary shrink-0">Soy</span>
             <span className="hero-role-slot inline-flex shrink-0 items-center justify-center overflow-visible min-w-[7.5rem] sm:min-w-[8.75rem] md:min-w-[10.5rem] px-1">
               <AnimatePresence mode="wait">
                 <motion.span
@@ -113,13 +174,15 @@ export default function Hero() {
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: -16, opacity: 0 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className="gpu-layer gpu-motion hero-role-word text-highlight text-3xl md:text-4xl inline-block leading-[1.35] py-0.5"
+                  className="gpu-layer gpu-motion inline-block"
                 >
-                  {ROLES[roleIndex]}
+                  <span className="hero-role-word hero-text-treatment text-highlight text-3xl md:text-4xl inline-block leading-[1.35] py-0.5">
+                    {ROLES[roleIndex]}
+                  </span>
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="text-text-primary shrink-0">con base en España.</span>
+            <span className="hero-text-treatment text-text-primary shrink-0">con base en España.</span>
           </div>
 
           <p className="hero-text-treatment hero-blur-in body-refined text-sm md:text-base text-text-primary">

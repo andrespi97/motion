@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { preconnect } from 'react-dom';
+import { lazy, Suspense } from 'react';
+import { MotionConfig } from 'framer-motion';
 import SmoothScroll from './components/SmoothScroll';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -9,27 +9,25 @@ const ArchitectureSection = lazy(() => import('./features/architecture/Architect
 const Footer = lazy(() => import('./components/Footer'));
 
 function App() {
-  useEffect(() => {
-    preconnect('https://images.unsplash.com');
-  }, []);
-
   return (
-    <SmoothScroll>
-      <div className="bg-bg min-h-screen text-text-primary selection:bg-accent/30 selection:text-text-primary">
-        <TextGrainFilter />
-        <Navbar />
-        <main>
-          <Hero />
-          <RecentProjects />
+    <MotionConfig reducedMotion="user">
+      <SmoothScroll>
+        <div className="bg-bg min-h-screen text-text-primary selection:bg-accent/30 selection:text-text-primary">
+          <TextGrainFilter />
+          <Navbar />
+          <main>
+            <Hero />
+            <RecentProjects />
+            <Suspense fallback={null}>
+              <ArchitectureSection />
+            </Suspense>
+          </main>
           <Suspense fallback={null}>
-            <ArchitectureSection />
+            <Footer />
           </Suspense>
-        </main>
-        <Suspense fallback={null}>
-          <Footer />
-        </Suspense>
-      </div>
-    </SmoothScroll>
+        </div>
+      </SmoothScroll>
+    </MotionConfig>
   );
 }
 

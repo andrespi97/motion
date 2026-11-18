@@ -121,6 +121,7 @@
 .arch-map .blk .rt { fill: color-mix(in oklab, var(--c) 82%, var(--ink)); }
 .arch-map .blk:focus-visible path:not(.hatch) { stroke: var(--accent); stroke-width: 2; }
 .arch-map .blk.hit, .arch-map .blk.sel, .arch-map .lbl.hit, .arch-map .lbl.sel { transform: translateY(-6px); }
+.arch-map .blk.hit, .arch-map .blk.sel { will-change: transform; }
 .arch-map .blk.dim, .arch-map .lbl.dim { opacity: .28; }
 .arch-map .lbl { transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .25s; pointer-events: none; }
 
