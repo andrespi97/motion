@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { CV_FILENAME, CV_URL, GITHUB_URL, LINKEDIN_URL } from "../lib/site";
+import { readPlaybackTier, type PlaybackTier } from "../utils/playback";
 
 const SOCIAL_LINKS = [
-  { name: "LinkedIn", href: "#" },
-  { name: "GitHub", href: "#" },
+  { name: "LinkedIn", href: LINKEDIN_URL, external: true, download: false },
+  { name: "GitHub", href: GITHUB_URL, external: true, download: false },
+  { name: "Descargar CV", href: CV_URL, external: false, download: true },
 ];
 
 /** Safari/iOS reproduce HLS de forma nativa; el resto (Chrome, Firefox…) necesita hls.js. */
@@ -17,9 +20,25 @@ export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoReady, setVideoReady] = useState(false);
+  const [tier, setTier] = useState<PlaybackTier>(readPlaybackTier);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const narrow = window.matchMedia("(max-width: 767px)");
+    const sync = () => setTier(readPlaybackTier());
+    sync();
+    reduce.addEventListener("change", sync);
+    narrow.addEventListener("change", sync);
+    return () => {
+      reduce.removeEventListener("change", sync);
+      narrow.removeEventListener("change", sync);
+    };
+  }, []);
 
   // Cargar hls.js y el stream al acercarse al footer, no durante la carga inicial.
+  // En móvil y con movimiento reducido no se pide el stream.
   useEffect(() => {
+    if (tier !== "full") return;
     const footer = footerRef.current;
     if (!footer) return;
 
@@ -34,10 +53,10 @@ export default function Footer() {
     );
     observer.observe(footer);
     return () => observer.disconnect();
-  }, []);
+  }, [tier]);
 
   useEffect(() => {
-    if (!videoReady) return;
+    if (!videoReady || tier !== "full") return;
 
     const video = videoRef.current;
     if (!video) return;
@@ -83,7 +102,7 @@ export default function Footer() {
       video.pause();
       hlsInstance?.destroy();
     };
-  }, [videoReady]);
+  }, [videoReady, tier]);
 
   return (
     <footer
@@ -91,6 +110,7 @@ export default function Footer() {
       id="contact"
       className="relative flex min-h-[100svh] flex-col overflow-x-clip bg-bg pt-28 md:pt-32 pb-8 md:pb-10"
     >
+      {tier === "full" && (
       <div className="absolute inset-0 z-0 gpu-media overflow-hidden pointer-events-none">
         <video
           ref={videoRef}
@@ -104,6 +124,7 @@ export default function Footer() {
         <div className="absolute inset-0 bg-black/70" />
         <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-bg to-transparent" />
       </div>
+      )}
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center px-4 text-center">
         <div className="mb-4">
@@ -134,6 +155,8 @@ export default function Footer() {
               <a
                 key={link.name}
                 href={link.href}
+                {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                {...(link.download ? { download: CV_FILENAME } : {})}
                 className="cursor-interact caption-editorial text-[11px] text-muted hover:text-accent transition-colors link-underline px-1 py-3 -my-3"
               >
                 {link.name}

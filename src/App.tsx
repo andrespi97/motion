@@ -5,6 +5,7 @@ import Navbar from './components/Navbar';
 import HashScroll from './components/HashScroll';
 import Hero from './components/Hero';
 import RecentProjects from './components/RecentProjects';
+import About from './components/About';
 import TextGrainFilter from './components/TextGrainFilter';
 const Footer = lazy(() => import('./components/Footer'));
 
@@ -19,6 +20,7 @@ function App() {
           <main>
             <Hero />
             <RecentProjects />
+            <About />
           </main>
           <Suspense fallback={null}>
             <Footer />

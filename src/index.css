@@ -5,8 +5,8 @@
   src:
     local('Europa Grotesk SH Bold'),
     local('EuropaGroteskSH-Bold'),
-    url('/fonts/EuropaGroteskSH-Bold.woff2') format('woff2'),
-    url('/fonts/EuropaGroteskSH-Bold.otf') format('opentype');
+    url('/motion/fonts/EuropaGroteskSH-Bold.woff2') format('woff2'),
+    url('/motion/fonts/EuropaGroteskSH-Bold.otf') format('opentype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -19,7 +19,7 @@
     local('Block Berthold'),
     local('Block Berthold Regular'),
     local('BlockBE-Regular'),
-    url('/fonts/BlockBerthold-Regular.woff2') format('woff2');
+    url('/motion/fonts/BlockBerthold-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -301,6 +301,18 @@
   filter: url(#hero-text-finish);
 }
 
+/* Móvil y movimiento reducido: sin feTurbulence ni blur del vídeo. */
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .hero-text-treatment,
+  .text-grain {
+    filter: none;
+  }
+
+  .hero-video-blur {
+    filter: none;
+  }
+}
+
 /* Durante la intro de los caracteres el filtro SVG se recalcula en cada frame:
    se deja fuera hasta que la animación termina. */
 .hero-name-intro {
@@ -354,10 +366,6 @@
     height: 5rem;
     font-size: 5.75rem;
   }
-}
-
-.article-cover {
-  filter: saturate(0.85) contrast(1.05);
 }
 
 /* === EDITORIAL DIVIDER === */

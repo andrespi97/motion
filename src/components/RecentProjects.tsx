@@ -27,6 +27,8 @@ type PortfolioProject = {
   previewImage: string;
   /** Id del proyecto en features/architecture: si existe, la fila muestra «Cómo funciona». */
   architectureId?: string;
+  /** Solo si el repo o la experiencia lo fijan. */
+  role?: string;
 };
 
 const PROJECTS: PortfolioProject[] = [
@@ -42,6 +44,8 @@ const PROJECTS: PortfolioProject[] = [
     accent: "#5F96F9",
     icon: ScanText,
     previewImage: `${import.meta.env.BASE_URL}assets/projects/escaner-preview.png`,
+    architectureId: "escaner",
+    role: "Desarrollador Full Stack / IA · Siweb AI Solutions",
   },
   {
     title: "Sara · asistente IA",
@@ -56,6 +60,7 @@ const PROJECTS: PortfolioProject[] = [
     icon: MessagesSquare,
     previewImage: `${import.meta.env.BASE_URL}assets/projects/sara-preview.png`,
     architectureId: "asistente",
+    role: "Desarrollador Full Stack / IA · Siweb AI Solutions",
   },
   {
     title: "Charlador",
@@ -69,6 +74,7 @@ const PROJECTS: PortfolioProject[] = [
     accent: "#3FC79E",
     icon: PhoneCall,
     previewImage: `${import.meta.env.BASE_URL}assets/projects/charlador-preview.png`,
+    architectureId: "charlador",
   },
   {
     title: "Agency Ads",
@@ -82,6 +88,7 @@ const PROJECTS: PortfolioProject[] = [
     accent: "#3E79EA",
     icon: ChartNoAxesCombined,
     previewImage: `${import.meta.env.BASE_URL}assets/projects/agency-ads-preview.png`,
+    architectureId: "agency",
   },
 ];
 
@@ -156,6 +163,16 @@ export default function RecentProjects() {
                     <p className="body-refined text-muted text-sm md:text-[0.9375rem] leading-relaxed max-w-2xl">
                       {project.description}
                     </p>
+                    {project.role && (
+                      <p className="caption-editorial text-[10px] text-text-primary/80">{project.role}</p>
+                    )}
+                    <img
+                      src={project.previewImage}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="mt-1 block w-full max-w-sm rounded-xl border border-stroke/40 bg-bg/80 object-contain outline outline-1 -outline-offset-1 outline-white/10 lg:hidden"
+                    />
                   </div>
                 </div>
 

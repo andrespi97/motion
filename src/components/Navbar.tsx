@@ -14,6 +14,7 @@ import { HERO_GRID_CLASS, UI_MAX_WIDTH } from "../utils/heroLayout";
 const NAV_ITEMS: { label: string; section: NavSectionId }[] = [
   { label: "Inicio", section: "home" },
   { label: "Proyectos", section: "work" },
+  { label: "Sobre mí", section: "about" },
 ];
 
 export default function Navbar() {
