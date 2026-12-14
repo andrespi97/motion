@@ -1,6 +1,8 @@
 # Andrés Piñeiro — portfolio
 
-Portfolio en español de Andrés Piñeiro Lage, orientado a roles de AI / Full-Stack Engineer. Una sola página con proyectos interactivos (datos ficticios), diagramas de arquitectura y contacto.
+Portfolio en español de Andrés Piñeiro Lage. Una sola página con proyectos interactivos (datos ficticios), el diagrama «Cómo funciona» dentro de cada proyecto y contacto.
+
+El titular del héroe y el pie siguen el texto de `main` (roles Creativo / Fullstack / Fundador / Académico, y `hello@andrespineiro.com`).
 
 Sitio previsto: [andrespi97.github.io/motion](https://andrespi97.github.io/motion/).
 
@@ -35,7 +37,7 @@ Las fuentes y el favicon usan ese prefijo. Una ruta absoluta `/fonts/...` o `/fa
 
 ## Contacto
 
-- Email: andreslage97@gmail.com
+- Email en el pie: hello@andrespineiro.com
 - LinkedIn: https://www.linkedin.com/in/andrespineirolage
 - GitHub: https://github.com/andrespi97
 - CV: `public/cv/CV_Andres_Pineiro_FullStack_IA_ES.pdf`

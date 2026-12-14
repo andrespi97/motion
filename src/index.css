@@ -149,10 +149,93 @@
   position: relative;
 }
 
-@utility glass-panel {
-  background: hsl(var(--surface) / 0.6);
-  backdrop-filter: blur(24px) saturate(1.2);
-  border: 1px solid hsl(var(--stroke) / 0.5);
+/* === CRISTAL 3D (navbar y cards) === */
+/* Capas: ::before desenfoca el fondo y lo tiñe, la textura de hormigón añade
+   grano y ::after dibuja las luces internas del borde. El contenido va por
+   encima con z-index propio (.glass3d-content). */
+.glass3d {
+  --filter-glass3d: blur(32px) brightness(0.85) saturate(4.1);
+  --glass3d-alpha: 0.6;
+  --color-glass3d: hsl(189 80% 10% / var(--glass3d-alpha));
+  --glass3d-shadow:
+    0 0 0.75px hsl(205 20% 10% / 0.2),
+    0.7px 0.8px 1.2px -0.4px hsl(205 20% 10% / 0.1),
+    1.3px 1.5px 2.2px -0.8px hsl(205 20% 10% / 0.1),
+    2.3px 2.6px 3.9px -1.2px hsl(205 20% 10% / 0.1),
+    3.9px 4.4px 6.6px -1.7px hsl(205 20% 10% / 0.1),
+    6.5px 7.2px 10.9px -2.1px hsl(205 20% 10% / 0.1),
+    8px 9px 14px -2.5px hsl(205 20% 10% / 0.2);
+
+  position: relative;
+  box-shadow: var(--glass3d-shadow);
+}
+
+/* Variante para la card de acento: mantiene el azul de marca bajo el cristal. */
+.glass3d-accent {
+  --color-glass3d: hsl(202 62% 28% / 0.6);
+}
+
+/* Sombras más contenidas en piezas pequeñas. */
+.glass3d-soft {
+  --glass3d-shadow:
+    0 1px 2px hsl(205 20% 10% / 0.18),
+    0 4px 10px -2px hsl(205 20% 10% / 0.18);
+}
+
+.glass3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 0;
+
+  -webkit-backdrop-filter: var(--filter-glass3d);
+  backdrop-filter: var(--filter-glass3d);
+  background-color: var(--color-glass3d);
+}
+
+.glass3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 2;
+
+  box-shadow:
+    inset 2px 2px 1px -3px hsl(205 20% 90% / 0.8),
+    inset 4px 4px 2px -6px hsl(205 20% 90% / 0.3),
+    inset 1.5px 1.5px 1.5px -0.75px hsl(205 20% 90% / 0.15),
+    inset 1.5px 1.5px 0.25px hsl(205 20% 90% / 0.03),
+    inset 0 0 0.25px 0.5px hsl(205 20% 90% / 0.03);
+}
+
+.glass3d-noise {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-image: url("./assets/glass-noise.jpg");
+  background-size: 100px;
+  background-repeat: repeat;
+  opacity: 0.06;
+}
+
+.glass3d-content {
+  position: relative;
+  z-index: 3;
+  text-shadow: 0 1px 2px hsl(189 50% 4% / 0.35);
+}
+
+/* Sin backdrop-filter el cristal quedaría casi transparente: se oscurece. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass3d {
+    --color-glass3d: hsl(189 80% 10% / 0.85);
+  }
 }
 
 /* Promote animated layers to the compositor (transform/opacity). */
@@ -178,10 +261,39 @@
   }
 }
 
-/* Desenfoque aplicado al propio vídeo (mucho más barato que un backdrop-filter
-   a pantalla completa que debe releer el fondo en cada frame). */
+/* Contenedor del vídeo del Hero: la máscara disuelve el vídeo en la luz
+   ambiental de transición antes del borde inferior, sin cortar en seco. */
+.hero-video-wrap {
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, rgba(0, 0, 0, 0.82) 78%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 58%, rgba(0, 0, 0, 0.82) 78%, transparent 98%);
+}
+
 .hero-video-blur {
   filter: blur(2px);
+}
+
+/* El grano acompaña al vídeo también en su disolución inferior: si termina en
+   seco en el borde de la sección, se dibuja una línea horizontal visible. */
+.hero-noise {
+  -webkit-mask-image: linear-gradient(to bottom, #000 52%, transparent 94%);
+  mask-image: linear-gradient(to bottom, #000 52%, transparent 94%);
+}
+
+/* Fundido inferior del Hero: lleva el vídeo hasta el color base (--bg)
+   justo en el límite con la sección de proyectos. */
+.hero-bottom-fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: clamp(180px, 28vh, 320px);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    hsl(var(--bg) / 0.35) 52%,
+    hsl(var(--bg) / 0.88) 84%,
+    hsl(var(--bg)) 100%
+  );
 }
 
 .hero-text-treatment,
@@ -209,6 +321,12 @@
 
 .footer-video-grade {
   filter: saturate(0.6) sepia(0.2) contrast(1.1);
+}
+
+/* Nombre del hero: cabe en las columnas 2-3 del grid 5×5 sin desbordar en
+   móvil ni crecer sin límite en pantallas anchas (también limita por altura). */
+.hero-name-size {
+  font-size: clamp(2rem, min(7.5vw, 9vh), 4.75rem);
 }
 
 .hero-role-slot {
@@ -307,16 +425,19 @@
 /* === TYPOGRAPHY UTILITIES === */
 
 .heading-xl {
+  text-wrap: balance;
   line-height: 0.88;
   letter-spacing: -0.02em;
 }
 
 .heading-lg {
+  text-wrap: balance;
   line-height: 0.92;
   letter-spacing: -0.02em;
 }
 
 .heading-md {
+  text-wrap: balance;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -346,6 +467,7 @@
 }
 
 .body-refined {
+  text-wrap: pretty;
   font-weight: 400;
   line-height: 1.7;
 }

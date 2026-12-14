@@ -156,3 +156,6 @@
   .arch .seg { display: grid; grid-auto-flow: column; width: 100%; }
   .arch .seg button { padding-inline: 4px; }
 }
+
+/* Embebido dentro de la fila de un proyecto: sin cabecera ni el aire de sección completa */
+.arch-embedded { padding-block: 8px 40px; }

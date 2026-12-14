@@ -1,15 +1,24 @@
 /* Marco del portfolio: solo la "carcasa" alrededor de cada demo.
    El interior (.pf-stage) es de cada producto y no hereda nada de aquí. */
 :root {
-  --pf-bg: #1f1e1b;
-  --pf-bg-2: #2a2925;
-  --pf-line: rgba(246, 233, 199, 0.12);
-  --pf-text: #f6e9c7;
-  --pf-text-dim: rgba(246, 233, 199, 0.62);
-  --pf-accent: #fcce9d;
-  --pf-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --pf-sans: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --pf-bg: hsl(20 8% 5%);
+  --pf-bg-2: hsl(20 6% 9%);
+  --pf-line: hsl(25 6% 15%);
+  --pf-text: hsl(38 25% 92%);
+  --pf-text-dim: hsl(25 12% 65%);
+  --pf-accent: hsl(202 27% 43%);
+  --pf-accent-warm: hsl(198 38% 58%);
+  --pf-mono: 'Block Berthold', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --pf-sans: 'Block Berthold', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   color-scheme: dark;
+}
+
+/* Tipografía del portfolio (autoalojada en /fonts). */
+@font-face {
+  font-family: 'Block Berthold';
+  src: local('Block Berthold'), local('Block Berthold Regular'), local('BlockBE-Regular'),
+       url('../../fonts/BlockBerthold-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -21,6 +30,8 @@ body.pf {
   background: var(--pf-bg);
   color: var(--pf-text);
   font-family: var(--pf-sans);
+  font-weight: 400;
+  font-synthesis-weight: none;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -33,19 +44,24 @@ body.pf {
 /* Barra superior */
 .pf-top {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(31, 30, 27, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--pf-line);
+  background: hsl(189 80% 10% / 0.6);
+  backdrop-filter: blur(32px) brightness(0.85) saturate(2.4);
+  -webkit-backdrop-filter: blur(32px) brightness(0.85) saturate(2.4);
+  border-bottom: 1px solid hsl(25 6% 15% / 0.8);
 }
+.pf-top::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url('glass-noise.jpg') repeat; background-size: 100px; opacity: .06;
+}
+.pf-top .pf-wrap { position: relative; }
 .pf-top .pf-wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
 .pf-back {
   display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--pf-mono); font-size: 13px; text-decoration: none;
   color: var(--pf-text-dim); transition: color .15s;
 }
-.pf-back:hover { color: var(--pf-accent); }
-.pf-name { font-size: 17px; color: var(--pf-accent); text-decoration: none; white-space: nowrap; }
+.pf-back:hover { color: var(--pf-accent-warm); }
+.pf-name { font-size: 17px; color: var(--pf-text); text-decoration: none; white-space: nowrap; }
 
 /* Cabecera del proyecto */
 .pf-hero { padding: 56px 0 32px; }
@@ -55,7 +71,7 @@ body.pf {
 }
 .pf-eyebrow .pf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pf-project-accent, var(--pf-accent)); }
 .pf-title {
-  margin: 14px 0 14px; font-size: clamp(36px, 6vw, 72px); line-height: 1.02; font-weight: 600; letter-spacing: -0.02em;
+  margin: 14px 0 14px; font-size: clamp(36px, 6vw, 72px); line-height: 0.95; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance;
 }
 .pf-pitch { margin: 0; max-width: 680px; font-size: clamp(17px, 2vw, 20px); color: var(--pf-text-dim); }
 .pf-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
@@ -93,22 +109,22 @@ body.pf {
 
 /* Cómo está hecho */
 .pf-how { padding: 80px 0 24px; }
-.pf-h2 { font-size: clamp(26px, 3.4vw, 36px); font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+.pf-h2 { font-size: clamp(26px, 3.4vw, 36px); font-weight: 400; margin: 0 0 8px; letter-spacing: -0.01em; }
 .pf-lead { margin: 0 0 32px; color: var(--pf-text-dim); max-width: 720px; font-size: 17px; }
 .pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .pf-card {
   background: var(--pf-bg-2); border: 1px solid var(--pf-line); border-radius: 14px; padding: 22px;
 }
-.pf-card h3 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
+.pf-card h3 { margin: 0 0 10px; font-size: 17px; font-weight: 400; }
 .pf-card p { margin: 0; color: var(--pf-text-dim); font-size: 15px; }
 .pf-card .pf-vs {
-  font-family: var(--pf-mono); font-size: 11.5px; color: var(--pf-accent); margin: 0 0 10px; letter-spacing: .02em;
+  font-family: var(--pf-mono); font-size: 11.5px; color: var(--pf-accent-warm); margin: 0 0 10px; letter-spacing: .02em;
 }
 .pf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; margin: 0 0 40px;
   background: var(--pf-line); border: 1px solid var(--pf-line); border-radius: 14px; overflow: hidden; }
 .pf-facts div { background: var(--pf-bg); padding: 18px 20px; }
 .pf-facts dt { font-family: var(--pf-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--pf-text-dim); }
-.pf-facts dd { margin: 6px 0 0; font-size: 22px; font-weight: 600; color: var(--pf-text); }
+.pf-facts dd { margin: 6px 0 0; font-size: 22px; font-weight: 400; color: var(--pf-text); }
 .pf-stack { margin: 40px 0 0; }
 .pf-stack h3 { font-family: var(--pf-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--pf-text-dim); font-weight: 400; margin: 0 0 14px; }
 .pf-stack dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; font-size: 15px; }
@@ -121,7 +137,7 @@ body.pf {
 .pf-foot small { font-family: var(--pf-mono); font-size: 12px; color: var(--pf-text-dim); }
 .pf-next { text-decoration: none; text-align: right; }
 .pf-next span { display: block; font-family: var(--pf-mono); font-size: 12px; color: var(--pf-text-dim); }
-.pf-next strong { font-size: 22px; font-weight: 600; transition: color .15s; }
+.pf-next strong { font-size: 22px; font-weight: 400; transition: color .15s; }
 .pf-next:hover strong { color: var(--pf-accent); }
 
 @media (max-width: 640px) {
@@ -137,3 +153,16 @@ body.pf {
 @media (prefers-reduced-motion: reduce) {
   .pf *, .pf *::before, .pf *::after { scroll-behavior: auto !important; }
 }
+
+/* Detalles editoriales del portfolio */
+.pf-hero .pf-title::after {
+  content: ''; display: block; width: 60px; height: 1px; margin-top: 22px;
+  background: linear-gradient(90deg, var(--pf-accent), transparent);
+}
+.pf-btn:hover { border-color: var(--pf-accent); color: var(--pf-accent-warm); background: hsl(202 27% 43% / .12); }
+.pf-card:hover { border-color: hsl(202 27% 43% / .35); }
+.pf-card, .pf-tags li, .pf-stage { transition: border-color .3s; }
+::selection { background: hsl(202 27% 43% / .3); color: hsl(38 25% 98%); }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--pf-line); border-radius: 100px; }
+::-webkit-scrollbar-thumb:hover { background: var(--pf-accent); }
