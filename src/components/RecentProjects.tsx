@@ -1,12 +1,16 @@
-import { motion } from "framer-motion";
+import { lazy, Suspense, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ChevronDown,
   ChartNoAxesCombined,
   MessagesSquare,
   PhoneCall,
   ScanText,
   type LucideIcon,
 } from "lucide-react";
+
+const ArchitectureSection = lazy(() => import("../features/architecture/ArchitectureSection"));
 
 const DEMO_BASE = `${import.meta.env.BASE_URL}demos`;
 
@@ -21,6 +25,8 @@ type PortfolioProject = {
   accent: string;
   icon: LucideIcon;
   previewImage: string;
+  /** Id del proyecto en features/architecture: si existe, la fila muestra «Cómo funciona». */
+  architectureId?: string;
 };
 
 const PROJECTS: PortfolioProject[] = [
@@ -49,6 +55,7 @@ const PROJECTS: PortfolioProject[] = [
     accent: "#7866F2",
     icon: MessagesSquare,
     previewImage: `${import.meta.env.BASE_URL}assets/projects/sara-preview.png`,
+    architectureId: "asistente",
   },
   {
     title: "Charlador",
@@ -79,6 +86,8 @@ const PROJECTS: PortfolioProject[] = [
 ];
 
 export default function RecentProjects() {
+  const [openId, setOpenId] = useState<string | null>(null);
+
   return (
     <section id="work" className="bg-bg py-20 md:py-32 overflow-visible">
       <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16 overflow-visible">
@@ -97,18 +106,24 @@ export default function RecentProjects() {
         <div className="flex flex-col overflow-visible">
           {PROJECTS.map((project, i) => {
             const Icon = project.icon;
+            const panelId = `arch-${project.number}`;
+            const isOpen = openId === project.number;
 
             return (
-              <motion.a
-                href={project.url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <motion.div
                 key={project.number}
                 initial={{ opacity: 0, x: -30 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 viewport={{ once: true }}
-                className="group relative flex items-start sm:items-center gap-4 sm:gap-6 md:gap-8 py-7 md:py-9 border-b border-stroke/30 hover:border-accent/20 transition-colors cursor-interact overflow-visible"
+                className="border-b border-stroke/30 hover:border-accent/20 transition-colors overflow-visible"
+              >
+              <div className="relative">
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group relative flex items-start sm:items-center gap-4 sm:gap-6 md:gap-8 py-7 md:py-9 cursor-interact overflow-visible ${project.architectureId ? "pr-14" : ""}`}
               >
                 <div className="flex flex-1 min-w-0 items-center gap-4 sm:gap-5 md:gap-6">
                   <span className="project-index select-none text-muted group-hover:text-accent transition-colors duration-300">
@@ -145,7 +160,7 @@ export default function RecentProjects() {
                 </div>
 
                 <div className="relative z-10 hidden sm:flex w-11 h-11 rounded-full border border-stroke/30 items-center justify-center shrink-0 mt-1 sm:mt-0 group-hover:bg-accent group-hover:border-accent transition-colors duration-300">
-                  <ArrowRight className="w-4 h-4 text-text-primary/70 -rotate-45 group-hover:rotate-0 group-hover:text-white transition-all duration-300" />
+                  <ArrowRight strokeWidth={1.5} className="w-4 h-4 text-text-primary/70 -rotate-45 group-hover:rotate-0 group-hover:text-white transition-[color,rotate] duration-300" />
                 </div>
 
                 <div
@@ -158,12 +173,55 @@ export default function RecentProjects() {
                     loading="lazy"
                     decoding="async"
                     fetchPriority="low"
-                    className="block max-h-56 w-full rounded-xl object-contain"
+                    className="block max-h-56 w-full rounded-xl object-contain outline outline-1 -outline-offset-1 outline-white/10"
                   />
                 </div>
 
                 <div className="absolute bottom-0 left-0 w-full h-px origin-left scale-x-0 bg-gradient-to-r from-accent/60 to-transparent group-hover:scale-x-100 transition-transform duration-700" />
-              </motion.a>
+              </a>
+              {project.architectureId && (
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-start sm:items-center pt-7 sm:pt-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    aria-label="Cómo funciona"
+                    title="Cómo funciona"
+                    onClick={() => setOpenId(isOpen ? null : project.number)}
+                    className="cursor-interact pointer-events-auto flex size-11 items-center justify-center rounded-full border border-stroke/30 text-text-primary/70 hover:bg-accent hover:border-accent hover:text-white aria-expanded:bg-accent aria-expanded:border-accent aria-expanded:text-white transition-[color,background-color,border-color,scale] duration-300 active:scale-[0.96]"
+                  >
+                    <ChevronDown
+                      aria-hidden="true"
+                      strokeWidth={1.5}
+                      className={`size-4 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                </div>
+              )}
+              </div>
+
+              {project.architectureId && (
+                <>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={panelId}
+                        key="arch"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <Suspense fallback={null}>
+                          <ArchitectureSection projectId={project.architectureId} embedded />
+                        </Suspense>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </>
+              )}
+              </motion.div>
             );
           })}
         </div>

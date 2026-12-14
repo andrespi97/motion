@@ -15,8 +15,8 @@
   const top = document.createElement('header');
   top.className = 'pf-top';
   top.innerHTML = `<div class="pf-wrap">
-      <a class="pf-back" href="../index.html"><span aria-hidden="true">←</span> Proyectos</a>
-      <a class="pf-name" href="../index.html">Andrés Piñeiro</a>
+      <a class="pf-back" href="../../#work"><span aria-hidden="true">←</span> Proyectos</a>
+      <a class="pf-name" href="../../">Andrés Piñeiro</a>
     </div>`;
   document.body.prepend(top);
 

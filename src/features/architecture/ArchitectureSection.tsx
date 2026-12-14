@@ -15,8 +15,9 @@ const FLOW_TABS: [FlowFilter, string][] = [...(Object.entries(FLOWS) as [FlowFil
 const NO_SELECTION: Omit<Selection, 'flow'> = { hover: null, pin: null, tech: null }
 
 /** Sección "Proyectos": arquitectura de cada proyecto como mapa isométrico interactivo en estilo risografía. */
-export default function ArchitectureSection() {
-  const [projectId, setProjectId] = useState(PROJECTS[0].id)
+export default function ArchitectureSection({ projectId: fixedId, embedded = false }: { projectId?: string; embedded?: boolean } = {}) {
+  const [pickedId, setProjectId] = useState(fixedId ?? PROJECTS[0].id)
+  const projectId = fixedId ?? pickedId
   const original = PROJECTS.find(p => p.id === projectId)!
   // Versión editada desde el JSON; se descarta al cambiar de proyecto
   const [edited, setEdited] = useState<Project | null>(null)
@@ -28,8 +29,10 @@ export default function ArchitectureSection() {
   const [sourceOpen, setSourceOpen] = useState(false)
 
   const { scene, buildMs } = useMemo(() => {
+    // eslint-disable-next-line react-hooks/purity
     const t = performance.now()
     const scene = buildScene(project, debugOn ? debug.projection : 'dimetric')
+    // eslint-disable-next-line react-hooks/purity
     return { scene, buildMs: performance.now() - t }
   }, [project, debugOn, debug.projection])
   const hl = useMemo(() => highlight(project, sel), [project, sel])
@@ -58,10 +61,11 @@ export default function ArchitectureSection() {
   }, [projectId])
 
   const focusNode = sel.hover ?? sel.pin
+  const Wrapper = embedded ? 'div' : 'section'
   return (
-    <section id="architecture" className="arch-section">
+    <Wrapper {...(embedded ? { className: 'arch-embedded' } : { id: 'architecture', className: 'arch-section' })}>
       <div className="arch">
-        <header className="arch-head">
+        {!embedded && <header className="arch-head">
           <h2>{project.name}</h2>
           <p className="lead">{project.tagline}</p>
           {PROJECTS.length > 1 && (
@@ -73,7 +77,7 @@ export default function ArchitectureSection() {
               ))}
             </nav>
           )}
-        </header>
+        </header>}
 
         <div className="arch-layout">
           <div className="arch-stage">
@@ -126,6 +130,6 @@ export default function ArchitectureSection() {
           <SourceEditor key={projectId} original={original} onApply={onApply} />
         </div>
       </div>
-    </section>
+    </Wrapper>
   )
 }

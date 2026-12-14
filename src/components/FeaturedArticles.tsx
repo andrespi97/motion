@@ -47,8 +47,8 @@ export default function FeaturedArticles() {
 
           <div className="hidden md:inline-flex relative group cursor-interact">
             <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400" />
-            <button className="relative flex items-center gap-2.5 rounded-full px-7 py-3.5 bg-surface/60 backdrop-blur-xl border border-stroke/40 text-text-primary text-sm font-medium transition-all group-hover:bg-surface">
-              Ver todos los artículos <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <button className="relative flex items-center gap-2.5 rounded-full px-7 py-3.5 bg-surface/60 backdrop-blur-xl border border-stroke/40 text-text-primary text-sm font-medium transition-[color,background-color,scale] active:scale-[0.96] group-hover:bg-surface">
+              Ver todos los artículos <ArrowRight strokeWidth={1.5} className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
           </div>
         </motion.div>
@@ -92,8 +92,8 @@ export default function FeaturedArticles() {
                   <h3 className="heading-md text-xl md:text-2xl lg:text-3xl text-white">
                     {article.title}
                   </h3>
-                  <div className="w-10 h-10 rounded-full border border-white/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 group-hover:bg-accent group-hover:border-accent">
-                    <ArrowRight className="w-4 h-4 text-white -rotate-45 group-hover:rotate-0 transition-transform duration-300" />
+                  <div className="w-10 h-10 rounded-full border border-white/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[opacity,background-color,border-color] duration-500 group-hover:bg-accent group-hover:border-accent">
+                    <ArrowRight strokeWidth={1.5} className="w-4 h-4 text-white -rotate-45 group-hover:rotate-0 transition-transform duration-300" />
                   </div>
                 </div>
 
