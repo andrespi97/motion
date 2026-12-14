@@ -4,6 +4,7 @@ import SmoothScroll from './components/SmoothScroll';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import RecentProjects from './components/RecentProjects';
+import About from './components/About';
 import TextGrainFilter from './components/TextGrainFilter';
 const ArchitectureSection = lazy(() => import('./features/architecture/ArchitectureSection'));
 const Footer = lazy(() => import('./components/Footer'));
@@ -21,6 +22,7 @@ function App() {
             <Suspense fallback={null}>
               <ArchitectureSection />
             </Suspense>
+            <About />
           </main>
           <Suspense fallback={null}>
             <Footer />

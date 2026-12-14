@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Andrés Piñeiro — portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Portfolio en español de Andrés Piñeiro Lage, orientado a roles de AI / Full-Stack Engineer. Una sola página con proyectos interactivos (datos ficticios), diagramas de arquitectura y contacto.
 
-Currently, two official plugins are available:
+Sitio previsto: [andrespi97.github.io/motion](https://andrespi97.github.io/motion/).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- Vite, React, TypeScript
+- Tailwind CSS
+- GSAP y Framer Motion para la entrada del héroe
+- Lenis para el scroll suave (se desactiva con `prefers-reduced-motion`)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Cómo ejecutarlo
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+El servidor de desarrollo sirve la app en `/motion/` (el `base` de Vite). Producción:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build
+npm run preview
 ```
+
+`npm run build` ejecuta el typecheck (`tsc -b`) y genera `dist/`.
+
+## Despliegue
+
+GitHub Actions (`.github/workflows/pages.yml`) publica `dist/` en GitHub Pages al hacer push a `main`. El `base` de Vite es `/motion/`, la ruta de un project site `usuario.github.io/motion/`.
+
+Las fuentes y el favicon usan ese prefijo. Una ruta absoluta `/fonts/...` o `/favicon.svg` pide el archivo en la raíz del dominio y responde 404 bajo `/motion/`.
+
+## Contacto
+
+- Email: andreslage97@gmail.com
+- LinkedIn: https://www.linkedin.com/in/andrespineirolage
+- GitHub: https://github.com/andrespi97
+- CV: `public/cv/CV_Andres_Pineiro_FullStack_IA_ES.pdf`

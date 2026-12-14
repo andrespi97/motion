@@ -14,7 +14,8 @@ import { HERO_GRID_CLASS } from "../utils/heroLayout";
 const NAV_ITEMS: { label: string; section: NavSectionId }[] = [
   { label: "Inicio", section: "home" },
   { label: "Proyectos", section: "work" },
-  { label: "Qué soy", section: "architecture" },
+  { label: "Arquitectura", section: "architecture" },
+  { label: "Sobre mí", section: "about" },
 ];
 
 export default function Navbar() {
@@ -102,10 +103,10 @@ export default function Navbar() {
       transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className={`gpu-layer fixed top-0 left-0 right-0 z-50 pt-5 md:pt-7 pointer-events-none ${HERO_GRID_CLASS}`}
     >
-      <div className="col-span-full row-start-1 flex justify-center self-start pointer-events-auto">
+      <div className="col-span-full row-start-1 flex justify-center self-start pointer-events-auto max-w-full">
       <div
         className={cn(
-          "inline-flex items-center rounded-full border bg-surface/25 backdrop-blur-xl px-2 py-2 transition-all duration-500",
+          "flex flex-wrap items-center justify-center max-w-[calc(100vw-1.5rem)] rounded-3xl border bg-surface/25 backdrop-blur-xl px-1.5 py-1.5 transition-all duration-500",
           scrolled
             ? "border-stroke/80 shadow-lg shadow-black/30"
             : "border-white/5",

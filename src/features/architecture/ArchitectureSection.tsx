@@ -28,8 +28,11 @@ export default function ArchitectureSection() {
   const [sourceOpen, setSourceOpen] = useState(false)
 
   const { scene, buildMs } = useMemo(() => {
+    // Tiempo de construcción solo para la barra de depuración.
+    // eslint-disable-next-line react-hooks/purity -- medición intencional, no estado de render
     const t = performance.now()
     const scene = buildScene(project, debugOn ? debug.projection : 'dimetric')
+    // eslint-disable-next-line react-hooks/purity -- medición intencional, no estado de render
     return { scene, buildMs: performance.now() - t }
   }, [project, debugOn, debug.projection])
   const hl = useMemo(() => highlight(project, sel), [project, sel])
@@ -62,6 +65,7 @@ export default function ArchitectureSection() {
     <section id="architecture" className="arch-section">
       <div className="arch">
         <header className="arch-head">
+          <p className="eyebrow">Cómo funciona</p>
           <h2>{project.name}</h2>
           <p className="lead">{project.tagline}</p>
           {PROJECTS.length > 1 && (
