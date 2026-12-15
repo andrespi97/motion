@@ -26,6 +26,7 @@
         <div class="pf-eyebrow"><span class="pf-dot"></span>${esc(project.product)} · ${esc(project.year)}</div>
         <h1 class="pf-title">${esc(project.title)}</h1>
         <p class="pf-pitch">${esc(project.pitch)}</p>
+        <p class="pf-ai" role="note"><strong>Aviso · IA</strong> ${esc(project.aiNotice)}</p>
         <ul class="pf-tags">${project.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       </div></section>`;
   }

@@ -4,8 +4,8 @@ export const NAV_SECTIONS = ["home", "work", "about"] as const;
 export type NavSectionId = (typeof NAV_SECTIONS)[number];
 export type ScrollTargetId = NavSectionId | "contact";
 
-/** Offset for fixed navbar (px) */
-export const NAV_SCROLL_OFFSET = -96;
+/** Las secciones ya llevan padding superior; Lenis además descuenta scroll-margin, así que no se suma offset. */
+export const NAV_SCROLL_OFFSET = 0;
 
 export function scrollToSection(
   id: ScrollTargetId,
