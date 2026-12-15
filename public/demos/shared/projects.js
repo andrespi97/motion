@@ -3,6 +3,7 @@
 window.PORTFOLIO_PROJECTS = [
   {
     slug: 'escaner',
+    aiNotice: 'Simulación del producto: no hay ningún modelo de IA conectado, las respuestas están preparadas de antemano.',
     title: 'Escáner de facturas',
     product: 'Sygna',
     year: '2025–2026',
@@ -12,6 +13,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     slug: 'sara',
+    aiNotice: 'Simulación del producto: no hay ningún modelo de IA conectado, las respuestas están preparadas de antemano.',
     title: 'Sara · asistente IA',
     product: 'Sygna',
     year: '2025–2026',
@@ -21,6 +23,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     slug: 'charlador',
+    aiNotice: 'Simulación del producto: no hay ningún modelo de IA conectado, las respuestas están preparadas de antemano. Las voces que oyes están generadas con IA (síntesis de voz de ElevenLabs); no son personas reales.',
     title: 'Charlador',
     product: 'Agente de voz',
     year: '2026',
@@ -30,6 +33,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     slug: 'agency-ads',
+    aiNotice: 'Simulación del producto: no hay ningún modelo de IA conectado, las respuestas están preparadas de antemano.',
     title: 'Agency Ads',
     product: 'Orquestador de paid ads',
     year: '2026',

@@ -35,7 +35,7 @@ const STACK = [
 
 export default function About() {
   return (
-    <section id="about" className="scroll-mt-24 bg-bg py-20 md:py-32">
+    <section id="about" className="bg-bg py-20 md:py-32">
       <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16">
         <motion.div
           initial={{ opacity: 0, y: 40 }}

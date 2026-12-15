@@ -107,7 +107,7 @@ export default function Navbar() {
       <div
         className={cn(
           "glass3d inline-flex items-center rounded-full border px-2 py-2 transition-colors duration-500",
-          scrolled ? "border-stroke/80" : "border-white/5",
+          scrolled ? "border-accent/50" : "border-accent/20",
         )}
       >
         <span className="glass3d-noise" aria-hidden="true" />
@@ -128,7 +128,7 @@ export default function Navbar() {
                 {i === activeIndex && (
                   <motion.div
                     layoutId="nav-pill"
-                    className="gpu-layer absolute inset-0 rounded-full bg-stroke/40"
+                    className="gpu-layer absolute inset-0 rounded-full bg-accent/45 shadow-[inset_0_0_0_1px_hsl(var(--accent-warm)/0.45)]"
                     transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                   />
                 )}

@@ -9,13 +9,6 @@ const SOCIAL_LINKS = [
   { name: "Descargar CV", href: CV_URL, external: false, download: true },
 ];
 
-/** Safari/iOS reproduce HLS de forma nativa; el resto (Chrome, Firefox…) necesita hls.js. */
-function isSafariWithNativeHls(video: HTMLVideoElement) {
-  const ua = navigator.userAgent;
-  const isSafari = /safari/i.test(ua) && !/chrome|chromium|edg|crios|fxios/i.test(ua);
-  return isSafari && !!video.canPlayType("application/vnd.apple.mpegurl");
-}
-
 export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -55,52 +48,21 @@ export default function Footer() {
     return () => observer.disconnect();
   }, [tier]);
 
+  // Fuera de pantalla el vídeo se pausa: no decodifica ni compite por GPU.
   useEffect(() => {
     if (!videoReady || tier !== "full") return;
-
     const video = videoRef.current;
     if (!video) return;
 
-    const videoSrc =
-      "https://stream.mux.com/Aa02T7oM1wH5Mk5EEVDYhbZ1ChcdhRsS2m1NYyx4Ua1g.m3u8";
-
-    let cancelled = false;
-    let hlsInstance: import("hls.js").default | null = null;
-
-    // Fuera de pantalla el vídeo se pausa: no decodifica ni compite por GPU.
-    const visibility = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          void video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      },
-      { threshold: 0 },
-    );
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void video.play().catch(() => {});
+      else video.pause();
+    });
     visibility.observe(video);
 
-    if (isSafariWithNativeHls(video)) {
-      video.src = videoSrc;
-    } else {
-      void import("hls.js").then(({ default: Hls }) => {
-        if (cancelled) return;
-
-        if (Hls.isSupported()) {
-          hlsInstance = new Hls();
-          hlsInstance.loadSource(videoSrc);
-          hlsInstance.attachMedia(video);
-        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = videoSrc;
-        }
-      });
-    }
-
     return () => {
-      cancelled = true;
       visibility.disconnect();
       video.pause();
-      hlsInstance?.destroy();
     };
   }, [videoReady, tier]);
 
@@ -119,6 +81,8 @@ export default function Footer() {
           loop
           playsInline
           preload="none"
+          aria-hidden="true"
+          src={videoReady ? `${import.meta.env.BASE_URL}assets/me2.mp4` : undefined}
           className="gpu-layer footer-video-grade absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1]"
         />
         <div className="absolute inset-0 bg-black/70" />
@@ -126,65 +90,31 @@ export default function Footer() {
       </div>
       )}
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center px-4 text-center">
-        <div className="mb-4">
-          <h2 className="text-grain heading-lg text-4xl md:text-6xl lg:text-7xl text-text-primary mb-10 overflow-visible leading-[1.05]">
-            ¿Tienes un proyecto en <span className="text-highlight accent-text">mente</span>?
-          </h2>
-          <div className="inline-block relative group cursor-interact">
-            <span className="absolute inset-[-4px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400 blur-sm" />
-            <span className="absolute inset-[-2px] rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-400" />
-            <a
-              href="mailto:hello@andrespineiro.com"
-              className="glass3d relative flex items-center gap-3 rounded-full px-9 py-5 text-text-primary text-lg font-medium transition-transform hover:scale-[1.03] active:scale-[0.96]"
-            >
-              <span className="glass3d-noise" aria-hidden="true" />
-              <span className="glass3d-content flex items-center gap-3">
-                hello@andrespineiro.com
-                <ArrowUpRight strokeWidth={1.5} className="w-5 h-5 text-accent transition-transform duration-300 group-hover:rotate-45" />
-              </span>
-            </a>
-          </div>
-        </div>
+      <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-5 px-4 text-center md:gap-6">
+        {SOCIAL_LINKS.map((link) => (
+          <a
+            key={link.name}
+            href={link.href}
+            {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            {...(link.download ? { download: CV_FILENAME } : {})}
+            className="group cursor-interact heading-lg text-grain flex items-center gap-4 text-5xl leading-[1.05] text-text-primary transition-colors hover:text-accent md:text-7xl lg:text-8xl"
+          >
+            {link.name}
+            <ArrowUpRight
+              strokeWidth={1.25}
+              className="h-8 w-8 text-accent transition-transform duration-300 group-hover:rotate-45 md:h-12 md:w-12 lg:h-16 lg:w-16"
+            />
+          </a>
+        ))}
       </div>
 
       <div className="relative z-10 mx-auto mt-16 w-full max-w-[1200px]">
-        <div className="w-full px-6 md:px-10 lg:px-16 flex flex-col md:flex-row items-center justify-between gap-8 text-sm">
-          <div className="flex items-center gap-8">
-            {SOCIAL_LINKS.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                {...(link.download ? { download: CV_FILENAME } : {})}
-                className="cursor-interact caption-editorial text-[11px] text-muted hover:text-accent transition-colors link-underline px-1 py-3 -my-3"
-              >
-                {link.name}
-              </a>
-            ))}
-          </div>
-
-          <div className="glass3d glass3d-soft flex items-center gap-3 px-5 py-2.5 rounded-full">
-            <span className="glass3d-noise" aria-hidden="true" />
-            <span className="glass3d-content flex items-center gap-3">
-              <span className="relative flex h-2 w-2">
-                <span
-                  className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                  style={{ background: "hsl(var(--accent))" }}
-                />
-                <span
-                  className="relative inline-flex rounded-full h-2 w-2"
-                  style={{ background: "hsl(var(--accent))" }}
-                />
-              </span>
-              <span className="caption-editorial text-[10px] text-text-primary">Disponible para proyectos</span>
-            </span>
-          </div>
-        </div>
-
         <div className="mt-8 text-center">
           <span className="text-[10px] text-muted">
-            © 2026 ANDRÉS PIÑEIRO — Todos los derechos reservados
+            © 2026 ANDRÉS PIÑEIRO — Todos los derechos reservados ·{" "}
+            <a href={`${import.meta.env.BASE_URL}privacidad/index.html`} className="cursor-interact link-underline hover:text-accent">
+              Privacidad
+            </a>
           </span>
         </div>
       </div>

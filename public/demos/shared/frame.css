@@ -44,14 +44,14 @@ body.pf {
 /* Barra superior */
 .pf-top {
   position: sticky; top: 0; z-index: 50;
-  background: hsl(189 80% 10% / 0.6);
-  backdrop-filter: blur(32px) brightness(0.85) saturate(2.4);
-  -webkit-backdrop-filter: blur(32px) brightness(0.85) saturate(2.4);
+  background: hsl(205 20% 80% / 0.07);
+  backdrop-filter: blur(40px) saturate(1.6) brightness(1.1);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6) brightness(1.1);
   border-bottom: 1px solid hsl(25 6% 15% / 0.8);
 }
 .pf-top::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: url('glass-noise.jpg') repeat; background-size: 100px; opacity: .06;
+  background: url('glass-noise.jpg') repeat; background-size: 100px; opacity: .1;
 }
 .pf-top .pf-wrap { position: relative; }
 .pf-top .pf-wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
@@ -74,6 +74,13 @@ body.pf {
   margin: 14px 0 14px; font-size: clamp(36px, 6vw, 72px); line-height: 0.95; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance;
 }
 .pf-pitch { margin: 0; max-width: 680px; font-size: clamp(17px, 2vw, 20px); color: var(--pf-text-dim); }
+.pf-ai {
+  display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 20px 0 0; max-width: 680px;
+  padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+  border: 1px solid var(--pf-accent); color: var(--pf-text);
+  background: hsl(205 20% 80% / 0.07);
+}
+.pf-ai strong { font-family: var(--pf-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--pf-accent); }
 .pf-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
 .pf-tags li {
   font-family: var(--pf-mono); font-size: 12px; padding: 4px 10px; border-radius: 999px;
@@ -166,3 +173,11 @@ body.pf {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-thumb { background: var(--pf-line); border-radius: 100px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--pf-accent); }
+
+/* Frost: botones y etiquetas con cristal esmerilado */
+.pf-btn, .pf-tags li {
+  background: hsl(205 20% 80% / 0.07);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 1px 1px 1px hsl(205 20% 90% / 0.18);
+}

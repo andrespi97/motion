@@ -9,7 +9,7 @@ import { HERO_GRID_CLASS, UI_MAX_WIDTH } from "../utils/heroLayout";
 import { readPlaybackTier, type PlaybackTier } from "../utils/playback";
 import Noise from "./Noise";
 
-const ROLES = ["Creativo", "Fullstack", "Fundador", "Académico"];
+const ROLES = ["Desarrollador Full Stack", "Desarrollador de IA"];
 const FIRST_NAME_CHARS = "ANDRÉS".split("");
 const LAST_NAME_CHARS = "PIÑEIRO".split("");
 const NameLine = memo(function NameLine({ chars, lineKey }: { chars: string[]; lineKey: string }) {
@@ -217,7 +217,7 @@ export default function Hero() {
         </div>
 
         <p className="hero-text-treatment hero-blur-in body-refined col-start-2 col-end-6 sm:col-start-4 sm:col-end-6 row-start-4 self-center justify-self-start text-left text-[13px] sm:text-sm md:text-base text-text-primary max-w-[34ch]">
-          Diseño interacciones digitales fluidas, prestando atención a los matices que dan vida a los sistemas.
+        Conecto software, datos e inteligencia artificial para construir sistemas que resuelven problemas reales.
         </p>
 
         <div className="hero-blur-in col-start-2 col-end-6 row-start-5 self-center justify-self-end flex flex-col sm:flex-row items-end sm:items-center gap-4 xl:col-start-3 xl:col-end-5">
